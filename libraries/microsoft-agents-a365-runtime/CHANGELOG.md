@@ -14,6 +14,12 @@ All notable changes to this package will be documented in this file.
   route-specific authentication guidance. Generic Runtime utilities remain
   supported. The shared workspace release target is now `3.0.0`.
 
+### Documentation
+
+- Reference documentation: docstrings use fully qualified cross-references, so they link correctly
+  on Microsoft Learn.
+- The README links `SUPPORT.md`, and its links are absolute so they work on PyPI.
+
 ## [2.0.0] - 2026-10-20
 
 ### Breaking Changes

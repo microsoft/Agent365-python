@@ -4,7 +4,9 @@ This document describes the architecture and design of the `microsoft-agents-a36
 
 ## Overview
 
-This extension adapts MCP tool server configurations to Azure AI Foundry, enabling AI agents built with Azure AI Foundry to use MCP tools.
+This extension adds the MCP tool servers discovered for an agent to an Azure AI Foundry agent
+definition as `McpTool` definitions, and sends Azure AI Foundry thread messages to the MCP
+platform for real-time threat protection.
 
 ## Key Components
 
@@ -17,30 +19,48 @@ from microsoft_agents_a365.tooling.extensions.azureaifoundry import McpToolRegis
 
 service = McpToolRegistrationService()
 
-# Register MCP tools with Azure AI Foundry agent
-tools = await service.register_tools(
-    agent_id=agent_id,
-    auth_token=auth_token,
+# Updates the Azure AI Foundry agent definition with this turn's MCP tools
+await service.add_tool_servers_to_agent(
+    project_client=project_client,
+    auth=auth,
+    auth_handler_name="agentic",
+    context=turn_context,
 )
 ```
 
 ### Integration Flow
 
 ```
-McpToolServerConfigurationService
+McpToolServerConfigurationService.list_tool_servers()
        │
        ▼
-List MCPServerConfig objects
+List MCPServerConfig objects (with per-server Authorization headers)
        │
        ▼
-McpToolRegistrationService.register_tools()
+McpToolRegistrationService.add_tool_servers_to_agent()
        │
-       ├── Convert to Azure AI Foundry tool format
-       └── Return tool definitions
+       ├── Create an McpTool for each server (approval mode "never")
+       ├── Set the Authorization and User-Agent headers
+       └── project_client.agents.update_agent(..., tools=..., tool_resources=...)
        │
        ▼
 Azure AI Foundry Agent with MCP tools
 ```
+
+Each tool's Authorization header carries the token from the call that created it, so the agent
+definition keeps using that token until `add_tool_servers_to_agent` is called again. The MCP tools
+run in Azure AI Foundry, so the service holds no MCP connections and has no cleanup method.
+
+### Chat History API
+
+- `send_chat_history_messages(turn_context, messages, tool_options=None)` converts a sequence of
+  `ThreadMessage` objects to `ChatHistoryMessage` and sends them to the MCP platform.
+- `send_chat_history(agents_client, thread_id, turn_context, tool_options=None)` reads the
+  thread's messages with `async for message in agents_client.messages.list(thread_id=...)`, so it
+  needs an async client such as `azure.ai.agents.aio.AgentsClient`, and then delegates to
+  `send_chat_history_messages()`.
+
+Both return an `OperationResult`.
 
 ## File Structure
 
@@ -54,6 +74,6 @@ microsoft_agents_a365/tooling/extensions/azureaifoundry/
 
 ## Dependencies
 
-- Azure AI Foundry SDK
+- `azure-ai-projects`, `azure-ai-agents`, and `azure-identity` - Azure AI Foundry SDK
 - `microsoft-agents-a365-tooling` - Core tooling service
 - `microsoft-agents-a365-runtime` - Utility functions

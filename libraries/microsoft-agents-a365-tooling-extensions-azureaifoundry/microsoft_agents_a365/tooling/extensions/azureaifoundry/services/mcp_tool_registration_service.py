@@ -42,15 +42,24 @@ class McpToolRegistrationService:
     seamless integration between MCP servers and Azure Foundry's agent framework.
 
     Features:
+
     - Automatic MCP server discovery and configuration
-    - Azure identity integration with DefaultAzureCredential
+    - Azure identity integration with :class:`azure.identity.DefaultAzureCredential`
     - Tool definitions and resources management
     - Support for both development (ToolingManifest.json) and production (gateway API) scenarios
     - Comprehensive error handling and logging
 
     Example:
-        >>> service = McpToolRegistrationService()
-        >>> service.add_tool_servers_to_agent(project_client, agent_id, token)
+        .. code-block:: python
+
+            from microsoft_agents_a365.tooling.extensions.azureaifoundry import (
+                McpToolRegistrationService,
+            )
+
+            service = McpToolRegistrationService()
+            await service.add_tool_servers_to_agent(
+                project_client, auth, "agentic", turn_context
+            )
     """
 
     _orchestrator_name: str = "AzureAIFoundry"
@@ -64,8 +73,10 @@ class McpToolRegistrationService:
         Initialize the MCP Tool Registration Service for Azure Foundry.
 
         Args:
-            logger: Logger instance for logging operations.
-            credential: Azure credential for authentication. If None, DefaultAzureCredential will be used.
+            logger (typing.Optional[logging.Logger]): Logger instance for logging operations.
+            credential (typing.Optional[azure.identity.DefaultAzureCredential]): Azure
+                credential for authentication. If None, a new
+                :class:`azure.identity.DefaultAzureCredential` is used.
         """
         self._logger = logger or logging.getLogger(self.__class__.__name__)
         self._credential = credential or DefaultAzureCredential()
@@ -88,12 +99,23 @@ class McpToolRegistrationService:
         """
         Adds MCP tool servers to an Azure Foundry agent.
 
+        Discovers the MCP servers for the current turn and updates the Azure AI Foundry agent
+        definition with an ``McpTool`` for each server, including its Authorization header.
+        The headers carry the token from this call, so the agent definition keeps using that
+        token until this method is called again.
+
         Args:
-            project_client: The Azure Foundry AIProjectClient instance.
-            auth: Authorization handler for token exchange.
-            auth_handler_name: Name of the authorization handler.
-            context: Turn context for the current operation.
-            auth_token: Authentication token to access the MCP servers.
+            project_client (azure.ai.projects.AIProjectClient): The Azure Foundry project
+                client whose ``agents.update_agent()`` method is called.
+            auth (microsoft_agents.hosting.core.app.oauth.authorization.Authorization): Used to
+                exchange the caller's token for MCP platform access and for each server's
+                audience.
+            auth_handler_name (str): Name of the authorization handler.
+            context (microsoft_agents.hosting.core.turn_context.TurnContext): Turn context for
+                the current turn.
+            auth_token (typing.Optional[str]): Optional token for MCP server discovery. If it's
+                not provided outside a development environment, it's obtained by exchanging a
+                token through ``auth``.
 
         Raises:
             ValueError: If project_client is None or required parameters are invalid.
@@ -258,29 +280,36 @@ class McpToolRegistrationService:
         """
         Send Azure AI Foundry chat history messages to the MCP platform.
 
-        This method accepts a sequence of Azure AI Foundry ThreadMessage objects,
-        converts them to ChatHistoryMessage format, and sends them to the MCP
-        platform for real-time threat protection.
+        This method accepts a sequence of Azure AI Foundry
+        :class:`azure.ai.agents.models.ThreadMessage` objects, converts them to
+        :class:`microsoft_agents_a365.tooling.models.chat_history_message.ChatHistoryMessage`
+        format, and sends them to the MCP platform for real-time threat protection.
 
         Args:
-            turn_context: TurnContext from the Agents SDK containing conversation info.
-            messages: Sequence of Azure AI Foundry ThreadMessage objects to send.
-            tool_options: Optional configuration for the request.
+            turn_context (microsoft_agents.hosting.core.turn_context.TurnContext): Turn context
+                from the Agents SDK containing conversation info.
+            messages (typing.Sequence[azure.ai.agents.models.ThreadMessage]): Azure AI Foundry
+                thread messages to send.
+            tool_options (typing.Optional[microsoft_agents_a365.tooling.models.tool_options.ToolOptions]):
+                Optional configuration for the request.
 
         Returns:
-            OperationResult indicating success or failure.
+            microsoft_agents_a365.runtime.operation_result.OperationResult: The result of the
+            operation, indicating success or failure.
 
         Raises:
             ValueError: If turn_context or messages is None.
 
         Example:
-            >>> service = McpToolRegistrationService()
-            >>> messages = await agents_client.messages.list(thread_id=thread_id)
-            >>> result = await service.send_chat_history_messages(
-            ...     turn_context, list(messages)
-            ... )
-            >>> if result.succeeded:
-            ...     print("Chat history sent successfully")
+            .. code-block:: python
+
+                service = McpToolRegistrationService()
+                messages = [
+                    message async for message in agents_client.messages.list(thread_id=thread_id)
+                ]
+                result = await service.send_chat_history_messages(turn_context, messages)
+                if result.succeeded:
+                    print("Chat history sent successfully")
         """
         # Input validation
         if turn_context is None:
@@ -342,26 +371,30 @@ class McpToolRegistrationService:
         format, and sends them to the MCP platform.
 
         Args:
-            agents_client: The Azure AI Foundry AgentsClient instance.
-            thread_id: The thread ID containing the messages to send.
-            turn_context: TurnContext from the Agents SDK containing conversation info.
-            tool_options: Optional configuration for the request.
+            agents_client: Azure AI Agents client whose ``messages.list()`` result supports
+                ``async for``, such as :class:`azure.ai.agents.aio.AgentsClient`.
+            thread_id (str): The thread ID containing the messages to send.
+            turn_context (microsoft_agents.hosting.core.turn_context.TurnContext): Turn context
+                from the Agents SDK containing conversation info.
+            tool_options (typing.Optional[microsoft_agents_a365.tooling.models.tool_options.ToolOptions]):
+                Optional configuration for the request.
 
         Returns:
-            OperationResult indicating success or failure.
+            microsoft_agents_a365.runtime.operation_result.OperationResult: The result of the
+            operation, indicating success or failure.
 
         Raises:
             ValueError: If agents_client, thread_id, or turn_context is None/empty.
 
         Example:
-            >>> from azure.ai.agents import AgentsClient
-            >>> from azure.identity import DefaultAzureCredential
-            >>>
-            >>> client = AgentsClient(endpoint, credential=DefaultAzureCredential())
-            >>> service = McpToolRegistrationService()
-            >>> result = await service.send_chat_history(
-            ...     client, thread_id, turn_context
-            ... )
+            .. code-block:: python
+
+                from azure.ai.agents.aio import AgentsClient
+                from azure.identity.aio import DefaultAzureCredential
+
+                client = AgentsClient(endpoint, credential=DefaultAzureCredential())
+                service = McpToolRegistrationService()
+                result = await service.send_chat_history(client, thread_id, turn_context)
         """
         # Input validation
         if agents_client is None:

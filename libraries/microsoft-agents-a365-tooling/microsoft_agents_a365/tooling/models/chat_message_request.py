@@ -25,23 +25,28 @@ class ChatMessageRequest(BaseModel):
         conversation_id: Unique identifier for the conversation.
         message_id: Unique identifier for the current message.
         user_message: The current user message being processed.
-        chat_history: List of previous messages in the conversation.
+        chat_history: List of previous messages in the conversation, as
+            :class:`microsoft_agents_a365.tooling.models.chat_history_message.ChatHistoryMessage`
+            objects.
 
     Example:
-        >>> from microsoft_agents_a365.tooling.models import ChatHistoryMessage
-        >>> request = ChatMessageRequest(
-        ...     conversation_id="conv-123",
-        ...     message_id="msg-456",
-        ...     user_message="What is the weather today?",
-        ...     chat_history=[
-        ...         ChatHistoryMessage(role="user", content="Hello"),
-        ...         ChatHistoryMessage(role="assistant", content="Hi there!"),
-        ...     ]
-        ... )
-        >>> # Serialize to camelCase JSON
-        >>> json_dict = request.model_dump(by_alias=True)
-        >>> print(json_dict["conversationId"])
-        'conv-123'
+        .. code-block:: python
+
+            from microsoft_agents_a365.tooling.models import ChatHistoryMessage, ChatMessageRequest
+
+            request = ChatMessageRequest(
+                conversation_id="conv-123",
+                message_id="msg-456",
+                user_message="What is the weather today?",
+                chat_history=[
+                    ChatHistoryMessage(role="user", content="Hello"),
+                    ChatHistoryMessage(role="assistant", content="Hi there!"),
+                ],
+            )
+
+            # Serialize to camelCase JSON
+            json_dict = request.model_dump(by_alias=True)
+            print(json_dict["conversationId"])  # conv-123
     """
 
     model_config = ConfigDict(populate_by_name=True)

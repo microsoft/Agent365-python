@@ -14,7 +14,12 @@ from .models.agent_lifecycle_event import AgentLifecycleEvent
 from .models.agent_notification_activity import AgentNotificationActivity, NotificationTypes
 from .models.agent_subchannel import AgentSubChannel
 
+#: Type variable for the turn context that a notification handler receives. It's bound to
+#: :class:`microsoft_agents.hosting.core.turn_context.TurnContext`.
 TContext = TypeVar("TContext", bound=TurnContext)
+
+#: Type variable for the turn state that a notification handler receives. It's bound to
+#: :class:`microsoft_agents.hosting.core.app.state.turn_state.TurnState`.
 TState = TypeVar("TState", bound=TurnState)
 
 #: Type alias for agent notification handler functions.
@@ -26,7 +31,8 @@ TState = TypeVar("TState", bound=TurnState)
 #: Args:
 #:     context: The turn context for the current conversation turn.
 #:     state: The application state for the current turn.
-#:     notification: The typed notification activity with parsed entities.
+#:     notification: The typed notification activity with parsed entities, as a
+#:         :class:`microsoft_agents_a365.notifications.models.agent_notification_activity.AgentNotificationActivity`.
 #:
 #: Example:
 #:
@@ -51,19 +57,25 @@ class AgentNotification:
     channel ID, subchannel, and lifecycle events.
 
     Args:
-        app: The application instance that will handle the routed notifications.
-        known_subchannels: Optional iterable of recognized subchannels. If None,
-            defaults to all values in the AgentSubChannel enum.
+        app: The application instance that will handle the routed notifications, typically
+            a :class:`microsoft_agents.hosting.core.app.agent_application.AgentApplication`.
+            Handlers are registered with its ``add_route`` method.
+        known_subchannels: Optional iterable of recognized subchannels. If None, defaults to
+            all values in the
+            :class:`microsoft_agents_a365.notifications.models.agent_subchannel.AgentSubChannel`
+            enum.
         known_lifecycle_events: Optional iterable of recognized lifecycle events. If None,
-            defaults to all values in the AgentLifecycleEvent enum.
+            defaults to all values in the
+            :class:`microsoft_agents_a365.notifications.models.agent_lifecycle_event.AgentLifecycleEvent`
+            enum.
 
     Example:
         .. code-block:: python
 
-            from microsoft_agents.hosting import Application
+            from microsoft_agents.hosting.core import AgentApplication, MemoryStorage, TurnState
             from microsoft_agents_a365.notifications import AgentNotification
 
-            app = Application()
+            app = AgentApplication[TurnState](storage=MemoryStorage())
             notifications = AgentNotification(app)
 
             @notifications.on_email()
@@ -116,11 +128,14 @@ class AgentNotification:
 
         This decorator registers a handler function to be called when a notification is
         received from the specified channel and optional subchannel. The handler will
-        receive a typed AgentNotificationActivity wrapper.
+        receive a typed
+        :class:`microsoft_agents_a365.notifications.models.agent_notification_activity.AgentNotificationActivity`
+        wrapper.
 
         Args:
-            channel_id: The channel ID specifying the channel and optional subchannel
-                to listen for. Use "*" as the subchannel to match all subchannels.
+            channel_id: The :class:`microsoft_agents.activity.channel_id.ChannelId` specifying
+                the channel and optional subchannel to listen for. Use "*" as the subchannel
+                to match all subchannels.
             **kwargs: Additional keyword arguments passed to the app's add_route method.
 
         Returns:
@@ -178,7 +193,8 @@ class AgentNotification:
 
         Args:
             lifecycle_event: The lifecycle event to listen for. Use "*" to match all
-                lifecycle events, or specify a specific event from AgentLifecycleEvent.
+                lifecycle events, or specify an event value from
+                :class:`microsoft_agents_a365.notifications.models.agent_lifecycle_event.AgentLifecycleEvent`.
             **kwargs: Additional keyword arguments passed to the app's add_route method.
 
         Returns:
@@ -441,11 +457,11 @@ class AgentNotification:
             A decorator function that registers the handler with the application.
 
         Example:
-            ```python
-            @notifications.on_user_undeleted()
-            async def handle_user_undeleted(context, state, notification):
-                print("Agentic user identity un-deleted")
-            ```
+            .. code-block:: python
+
+                @notifications.on_user_undeleted()
+                async def handle_user_undeleted(context, state, notification):
+                    print("Agentic user identity un-deleted")
         """
         return self.on_lifecycle_notification(AgentLifecycleEvent.USERUNDELETED, **kwargs)
 
@@ -464,11 +480,11 @@ class AgentNotification:
             A decorator function that registers the handler with the application.
 
         Example:
-            ```python
-            @notifications.on_user_updated()
-            async def handle_user_updated(context, state, notification):
-                print("Agentic user identity updated")
-            ```
+            .. code-block:: python
+
+                @notifications.on_user_updated()
+                async def handle_user_updated(context, state, notification):
+                    print("Agentic user identity updated")
         """
         return self.on_lifecycle_notification(AgentLifecycleEvent.USERUPDATED, **kwargs)
 
@@ -487,11 +503,11 @@ class AgentNotification:
             A decorator function that registers the handler with the application.
 
         Example:
-            ```python
-            @notifications.on_user_manager_updated()
-            async def handle_user_manager_updated(context, state, notification):
-                print("Agentic user manager updated")
-            ```
+            .. code-block:: python
+
+                @notifications.on_user_manager_updated()
+                async def handle_user_manager_updated(context, state, notification):
+                    print("Agentic user manager updated")
         """
         return self.on_lifecycle_notification(AgentLifecycleEvent.USERMANAGERUPDATED, **kwargs)
 
@@ -510,11 +526,11 @@ class AgentNotification:
             A decorator function that registers the handler with the application.
 
         Example:
-            ```python
-            @notifications.on_user_enabled()
-            async def handle_user_enabled(context, state, notification):
-                print("Agentic user enabled")
-            ```
+            .. code-block:: python
+
+                @notifications.on_user_enabled()
+                async def handle_user_enabled(context, state, notification):
+                    print("Agentic user enabled")
         """
         return self.on_lifecycle_notification(AgentLifecycleEvent.USERENABLED, **kwargs)
 
@@ -533,11 +549,11 @@ class AgentNotification:
             A decorator function that registers the handler with the application.
 
         Example:
-            ```python
-            @notifications.on_user_disabled()
-            async def handle_user_disabled(context, state, notification):
-                print("Agentic user disabled")
-            ```
+            .. code-block:: python
+
+                @notifications.on_user_disabled()
+                async def handle_user_disabled(context, state, notification):
+                    print("Agentic user disabled")
         """
         return self.on_lifecycle_notification(AgentLifecycleEvent.USERDISABLED, **kwargs)
 

@@ -4,45 +4,44 @@ This document describes the architecture and design of the `microsoft-agents-a36
 
 ## Overview
 
-This extension adapts MCP tool server configurations to Semantic Kernel plugins, enabling Semantic Kernel-based agents to use MCP tools.
+This extension adds the MCP tool servers discovered for an agent to a Semantic Kernel `Kernel` as
+`MCPStreamableHttpPlugin` plugins, and sends Semantic Kernel chat history to the MCP platform for
+real-time threat protection.
 
 ## Key Components
 
 ### McpToolRegistrationService
 
-The main service for registering MCP tools as Semantic Kernel plugins.
+The main service for adding MCP tool servers to a Semantic Kernel kernel as plugins.
 
 ```python
 from microsoft_agents_a365.tooling.extensions.semantickernel import McpToolRegistrationService
 
 service = McpToolRegistrationService()
 
-# Get MCP tools as Semantic Kernel plugins
-plugins = await service.get_plugins(
+# Adds one MCP plugin per discovered server to the kernel (modified in place)
+await service.add_tool_servers_to_agent(
     kernel=kernel,
-    agent_id=agent_id,
-    auth_token=auth_token,
+    auth=auth,
+    auth_handler_name="agentic",
+    context=turn_context,
 )
-
-# Add plugins to kernel
-for plugin in plugins:
-    kernel.add_plugin(plugin)
 ```
 
 ### Integration Flow
 
 ```
-McpToolServerConfigurationService
+McpToolServerConfigurationService.list_tool_servers()
        │
        ▼
-List MCPServerConfig objects
+List MCPServerConfig objects (with per-server Authorization headers)
        │
        ▼
-McpToolRegistrationService.get_plugins()
+McpToolRegistrationService.add_tool_servers_to_agent()
        │
-       ├── Discover available tools from MCP servers
-       ├── Convert to Semantic Kernel plugin format
-       └── Return plugin objects
+       ├── Remove and close MCP plugins added by an earlier call
+       ├── Connect an MCPStreamableHttpPlugin for each server
+       └── kernel.add_plugin(plugin, server_name)
        │
        ▼
 Semantic Kernel with MCP plugins

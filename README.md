@@ -5,7 +5,7 @@
 [![CI - Build, Test, and Publish SDKs](https://github.com/microsoft/Agent365-python/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/microsoft/Agent365-python/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/microsoft/Agent365-python/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/microsoft/Agent365-python/actions/workflows/github-code-scanning/codeql)
 [![License](https://img.shields.io/github/license/microsoft/Agent365-python?label=License)](LICENSE.md)
-[![Python Version](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python)](https://www.python.org/)
+[![Python Version](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python)](https://www.python.org/)
 [![Contributors](https://img.shields.io/github/contributors/microsoft/Agent365-python?label=Contributors&logo=github)](https://github.com/microsoft/Agent365-python/graphs/contributors)
 
 > **Observability has moved.** This repository no longer builds or releases the Agent365 observability packages. Use [Microsoft OpenTelemetry Distro](https://github.com/microsoft/opentelemetry-distro-python) ([`microsoft-opentelemetry` on PyPI](https://pypi.org/project/microsoft-opentelemetry/)). Existing consumers must follow the **[Observability migration guide](docs/observability-migration.md)**; this is not a drop-in replacement. Notifications, Runtime, and Tooling remain here.
@@ -33,11 +33,21 @@ This project is currently in active development. Packages are published to PyPI 
 
 The best way to consume this SDK is via our PyPI packages found here: [pypi.org](https://pypi.org/search/?q=microsoft-agents-a365). All packages begin with **microsoft-agents-a365**.
 
+### Upgrading to 3.0
+
+Version 3.0 ships these eight packages: `microsoft-agents-a365-notifications`, `microsoft-agents-a365-runtime`, `microsoft-agents-a365-tooling`, and the `agentframework`, `azureaifoundry`, `googleadk`, `openai`, and `semantickernel` tooling extensions (each prefixed with `microsoft-agents-a365-tooling-extensions-`). Before you upgrade:
+
+- **Observability packages are retired.** The `microsoft-agents-a365-observability-*` packages aren't released in 3.0. Move to `microsoft-opentelemetry` by following the [Observability migration guide](docs/observability-migration.md).
+- **Runtime observability helpers are removed.** `get_observability_authentication_scope()`, `PROD_OBSERVABILITY_SCOPE`, and `PROD_OBSERVABILITY_CLUSTER_CATEGORY` are no longer in `microsoft-agents-a365-runtime`. See the [Runtime CHANGELOG](libraries/microsoft-agents-a365-runtime/CHANGELOG.md).
+- **Add MCP tool servers on each turn.** In the OpenAI, Google ADK, and Semantic Kernel tooling extensions, every `add_tool_servers_to_agent` call replaces or refreshes the MCP servers that an earlier call added, because each server carries the current caller's token. Create a new `McpToolRegistrationService` for each turn, call `add_tool_servers_to_agent` on every turn, and call the service's cleanup method (`cleanup_all_servers()`, `cleanup()`, or `cleanup_connections()`) in a `finally` block. See the [OpenAI](libraries/microsoft-agents-a365-tooling-extensions-openai/README.md), [Google ADK](libraries/microsoft-agents-a365-tooling-extensions-googleadk/README.md), and [Semantic Kernel](libraries/microsoft-agents-a365-tooling-extensions-semantickernel/README.md) READMEs.
+
+Each package's `CHANGELOG.md` lists its changes.
+
 ## Working with this codebase
 
 ### Prerequisites
 
-- Python 3.10 or later
+- Python 3.11 or later
 - pip or uv package manager
 - Git
 
@@ -99,7 +109,7 @@ The best way to consume this SDK is via our PyPI packages found here: [pypi.org]
 - **libraries/microsoft-agents-a365-tooling-extensions-openai**: OpenAI tooling extensions
 - **libraries/microsoft-agents-a365-tooling-extensions-semantickernel**: Semantic Kernel tooling extensions
 - For sample applications, see the [Microsoft Agent 365 SDK Samples repository](https://github.com/microsoft/Agent365-Samples/tree/main/python)
-- **tests/**: Unit and integration tests
+- **tests/**: Unit, package metadata, and release-artifact tests
 
 ## Support
 

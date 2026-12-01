@@ -84,6 +84,14 @@ notification delivery behavior.
 
 All distribution suffixes above are prefixed with `microsoft-agents-a365-`.
 Adapters translate discovered MCP tools to their framework's supported APIs.
+Each MCP server carries the current caller's token, so the Agent Framework,
+Google ADK, OpenAI, and Semantic Kernel adapters are used per turn: create a new
+`McpToolRegistrationService` for each turn, call `add_tool_servers_to_agent` on
+every turn, and call the adapter's cleanup method (`cleanup()`,
+`cleanup_all_servers()`, or `cleanup_connections()`) in a `finally` block. The
+Google ADK, OpenAI, and Semantic Kernel adapters also replace or refresh the MCP
+servers that an earlier call added. The Azure AI Foundry adapter instead updates
+the hosted agent definition and holds no MCP connections.
 For example, the OpenAI `McpToolRegistrationService` exposes `send_chat_history`
 for a framework session and `send_chat_history_messages` for explicit messages;
 these convert framework messages to the core chat-history format and delegate to
@@ -189,3 +197,4 @@ line limit. See [repository instructions](../CLAUDE.md) for the full standards.
 - [Microsoft 365 Agents SDK documentation](https://learn.microsoft.com/microsoft-365/agents-sdk/)
 - [Sample applications](https://github.com/microsoft/Agent365-Samples/tree/main/python)
 - [Observability migration and retirement checklist](observability-migration.md)
+- [Support](../SUPPORT.md)

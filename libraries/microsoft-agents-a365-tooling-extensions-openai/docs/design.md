@@ -4,43 +4,47 @@ This document describes the architecture and design of the `microsoft-agents-a36
 
 ## Overview
 
-This extension adapts MCP tool server configurations to OpenAI's function calling interface, enabling OpenAI-based agents to use MCP tools.
+This extension adds the MCP tool servers discovered for an agent to an OpenAI Agents SDK `Agent`
+as `mcp_servers`, and sends OpenAI chat history to the MCP platform for real-time threat
+protection.
 
 ## Key Components
 
 ### McpToolRegistrationService
 
-The main service for registering MCP tools with OpenAI function calling.
+The main service for adding MCP servers to OpenAI Agents SDK agents.
 
 ```python
 from microsoft_agents_a365.tooling.extensions.openai import McpToolRegistrationService
 
 service = McpToolRegistrationService()
 
-# Get MCP tools as OpenAI function definitions
-functions = await service.get_function_definitions(
-    agent_id=agent_id,
-    auth_token=auth_token,
+# Returns a clone of base_agent with this turn's MCP servers
+agent = await service.add_tool_servers_to_agent(
+    agent=base_agent,
+    auth=auth,
+    auth_handler_name="agentic",
+    context=turn_context,
 )
 ```
 
 ### Integration Flow
 
 ```
-McpToolServerConfigurationService
+McpToolServerConfigurationService.list_tool_servers()
        │
        ▼
-List MCPServerConfig objects
+List MCPServerConfig objects (with per-server Authorization headers)
        │
        ▼
-McpToolRegistrationService.get_function_definitions()
+McpToolRegistrationService.add_tool_servers_to_agent()
        │
-       ├── Discover available tools from MCP servers
-       ├── Convert to OpenAI function schema format
-       └── Return function definitions
+       ├── Reuse or close MCP servers attached by an earlier call
+       ├── Connect an MCPServerStreamableHttp for each new server
+       └── Return agent.clone(mcp_servers=[...])
        │
        ▼
-OpenAI API with function calling
+OpenAI Agents SDK Runner.run(agent, ...)
 ```
 
 ### Adding MCP servers to an agent
@@ -125,6 +129,6 @@ microsoft_agents_a365/tooling/extensions/openai/
 
 ## Dependencies
 
-- `openai` - OpenAI SDK
+- `openai-agents` - OpenAI Agents SDK
 - `microsoft-agents-a365-tooling` - Core tooling service
 - `microsoft-agents-a365-runtime` - Utility functions

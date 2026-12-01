@@ -4,7 +4,7 @@ This document describes the architecture and design of the `microsoft-agents-a36
 
 ## Overview
 
-This extension adapts MCP tool server configurations to the Microsoft Agents SDK (Agent Framework), enabling agents to use MCP tools through the `MCPStreamableHTTPTool` interface.
+This extension adapts MCP tool server configurations to Microsoft Agent Framework, enabling agents to use MCP tools through the `MCPStreamableHTTPTool` interface.
 
 ## Key Components
 
@@ -17,15 +17,33 @@ from microsoft_agents_a365.tooling.extensions.agentframework import McpToolRegis
 
 service = McpToolRegistrationService()
 
-# Create agent with MCP tools
+# Create a RawAgent with this turn's MCP tools
 agent = await service.add_tool_servers_to_agent(
-    chat_client=azure_openai_client,
+    chat_client=chat_client,
     agent_instructions="You are a helpful assistant.",
     initial_tools=[],
     auth=auth_context,
-    auth_handler_name="graph",
+    auth_handler_name="agentic",
     turn_context=turn_context,
 )
+```
+
+### Per-turn usage
+
+Each `MCPStreamableHTTPTool` carries the current caller's token, and each call creates a new
+`RawAgent`. Create a new service for each turn, use the returned agent only for that turn, and call
+`cleanup()` in a `finally` block; it closes the MCP tools and the `httpx.AsyncClient` instances the
+service created.
+
+```python
+service = McpToolRegistrationService()
+try:
+    agent = await service.add_tool_servers_to_agent(
+        chat_client, instructions, [], auth, "agentic", turn_context
+    )
+    result = await agent.run(user_message)
+finally:
+    await service.cleanup()
 ```
 
 ### Integration Flow
@@ -42,10 +60,10 @@ McpToolRegistrationService.add_tool_servers_to_agent()
        ├── Resolve agent identity
        ├── Exchange token for MCP scope
        ├── Create MCPStreamableHTTPTool for each server
-       └── Create ChatAgent with all tools
+       └── Create RawAgent with all tools
        │
        ▼
-ChatAgent with MCP tools
+RawAgent with MCP tools
 ```
 
 ### add_tool_servers_to_agent Parameters
@@ -54,7 +72,7 @@ ChatAgent with MCP tools
 |-----------|------|-------------|
 | `chat_client` | `OpenAIChatClient \| AzureOpenAIChatClient` | The LLM client |
 | `agent_instructions` | `str` | Agent behavior instructions |
-| `initial_tools` | `List[Any]` | Non-MCP tools to include |
+| `initial_tools` | `List[object]` | Non-MCP tools to include |
 | `auth` | `Authorization` | Auth context for token exchange |
 | `auth_handler_name` | `str` | Name of auth handler |
 | `turn_context` | `TurnContext` | Conversation context |
@@ -65,14 +83,15 @@ ChatAgent with MCP tools
 For each MCP server configuration:
 
 ```python
+http_client = httpx.AsyncClient(
+    headers={**base_headers, **config.headers},  # User-Agent plus per-server Authorization
+    timeout=MCP_HTTP_CLIENT_TIMEOUT_SECONDS,
+)
 mcp_tool = MCPStreamableHTTPTool(
-    name=config.mcp_server_name,
-    url=config.mcp_server_unique_name,
-    headers={
-        "Authorization": f"Bearer {token}",
-        "User-Agent": "Agent365SDK/..."
-    },
-    description=f"MCP tools from {config.mcp_server_name}"
+    name=server_name,
+    url=config.url,
+    http_client=http_client,
+    description=f"MCP tools from {server_name}",
 )
 ```
 
@@ -82,17 +101,17 @@ The service provides methods to send chat history to the MCP platform for real-t
 
 #### send_chat_history_messages
 
-The primary method for sending chat history. Converts Agent Framework `ChatMessage` objects to the `ChatHistoryMessage` format expected by the MCP platform.
+The primary method for sending chat history. Converts Agent Framework `Message` objects to the `ChatHistoryMessage` format expected by the MCP platform.
 
 ```python
-from agent_framework import ChatMessage, Role
+from agent_framework import Message
 
 service = McpToolRegistrationService()
 
 # Create messages
 messages = [
-    ChatMessage(role=Role.USER, text="Hello, how are you?"),
-    ChatMessage(role=Role.ASSISTANT, text="I'm doing well, thank you!"),
+    Message("user", ["Hello, how are you?"]),
+    Message("assistant", ["I'm doing well, thank you!"]),
 ]
 
 # Send to MCP platform for threat protection
@@ -106,12 +125,11 @@ else:
 
 #### send_chat_history_from_store
 
-A convenience method that extracts messages from a `ChatMessageStoreProtocol` and delegates to `send_chat_history_messages`.
+A convenience method that reads messages from a `HistoryProvider` with its `get_messages()` method and delegates to `send_chat_history_messages`.
 
 ```python
-# Using a ChatMessageStore directly
 result = await service.send_chat_history_from_store(
-    thread.chat_message_store,
+    history_provider,
     turn_context
 )
 ```
@@ -120,22 +138,22 @@ result = await service.send_chat_history_from_store(
 
 | Method | Parameter | Type | Description |
 |--------|-----------|------|-------------|
-| `send_chat_history_messages` | `chat_messages` | `Sequence[ChatMessage]` | Messages to send |
+| `send_chat_history_messages` | `chat_messages` | `Sequence[Message]` | Messages to send |
 | | `turn_context` | `TurnContext` | Conversation context |
 | | `tool_options` | `ToolOptions \| None` | Optional configuration |
-| `send_chat_history_from_store` | `chat_message_store` | `ChatMessageStoreProtocol` | Message store |
+| `send_chat_history_from_store` | `chat_message_store` | `HistoryProvider` | Message store |
 | | `turn_context` | `TurnContext` | Conversation context |
 | | `tool_options` | `ToolOptions \| None` | Optional configuration |
 
 #### Chat History Integration Flow
 
 ```
-Agent Framework ChatMessage objects
+Agent Framework Message objects
        │
        ▼
 McpToolRegistrationService.send_chat_history_messages()
        │
-       ├── Convert ChatMessage → ChatHistoryMessage
+       ├── Convert Message → ChatHistoryMessage
        │   ├── Extract role via .value property
        │   ├── Generate UUID if message_id is None
        │   ├── Filter out empty/whitespace content
@@ -153,7 +171,7 @@ MCP Platform Real-Time Threat Protection Endpoint
 The conversion process filters out invalid messages:
 - Messages with `None` role are skipped (logged at WARNING level)
 - Messages with empty or whitespace-only content are skipped
-- If all messages are filtered out, the method returns success without calling the backend
+- If all messages are filtered out, the request is still sent so the user message from `turn_context.activity.text` is registered
 
 This ensures only valid, meaningful messages are sent for threat analysis.
 
@@ -169,6 +187,7 @@ microsoft_agents_a365/tooling/extensions/agentframework/
 
 ## Dependencies
 
-- `agent-framework-azure-ai` - Microsoft Agents SDK
+- `agent-framework` - Microsoft Agent Framework
+- `httpx` - HTTP clients for the MCP tools
 - `microsoft-agents-a365-tooling` - Core tooling service
 - `microsoft-agents-a365-runtime` - Utility functions

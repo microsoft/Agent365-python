@@ -2,6 +2,19 @@
 
 All notable changes to this package will be documented in this file.
 
+## [Unreleased]
+
+### Documentation
+
+- Reference documentation: docstrings use fully qualified cross-references, and code samples use
+  `code-block` directives instead of Markdown code fences so they render correctly on Microsoft Learn.
+- Documented the `TContext` and `TState` type variables that `AgentHandler` and the handler
+  decorators use.
+- Fixed the `AgentNotification` class example, which imported a nonexistent
+  `microsoft_agents.hosting.Application`; it now uses `AgentApplication` from
+  `microsoft_agents.hosting.core`.
+- The README links `SUPPORT.md`, and its links are absolute so they work on PyPI.
+
 ## [2.0.0] - 2026-10-20
 
 ### Breaking Changes

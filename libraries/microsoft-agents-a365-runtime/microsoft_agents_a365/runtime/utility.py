@@ -117,8 +117,9 @@ class Utility:
         Resolves the agent identity from the turn context or auth token.
 
         Args:
-            context: Turn context of the conversation turn. Expected to have an Activity
-                    with methods like is_agentic_request() and get_agentic_instance_id().
+            context: Turn context of the conversation turn, typically a
+                :class:`microsoft_agents.hosting.core.turn_context.TurnContext`. Its activity is
+                expected to provide ``is_agentic_request()`` and ``get_agentic_instance_id()``.
             auth_token: Authentication token if available.
 
         Returns:
