@@ -868,18 +868,20 @@ class McpToolServerConfigurationService:
             is registered correctly for real-time threat protection.
 
         Example:
-            >>> from datetime import datetime, timezone
-            >>> from microsoft_agents_a365.tooling.models import ChatHistoryMessage
-            >>>
-            >>> history = [
-            ...     ChatHistoryMessage("msg-1", "user", "Hello", datetime.now(timezone.utc)),
-            ...     ChatHistoryMessage("msg-2", "assistant", "Hi!", datetime.now(timezone.utc))
-            ... ]
-            >>>
-            >>> service = McpToolServerConfigurationService()
-            >>> result = await service.send_chat_history(turn_context, history)
-            >>> if result.succeeded:
-            ...     print("Chat history sent successfully")
+            .. code-block:: python
+
+                from datetime import datetime, timezone
+                from microsoft_agents_a365.tooling.models import ChatHistoryMessage
+
+                history = [
+                    ChatHistoryMessage("msg-1", "user", "Hello", datetime.now(timezone.utc)),
+                    ChatHistoryMessage("msg-2", "assistant", "Hi!", datetime.now(timezone.utc))
+                ]
+
+                service = McpToolServerConfigurationService()
+                result = await service.send_chat_history(turn_context, history)
+                if result.succeeded:
+                    print("Chat history sent successfully")
         """
         # Validate input parameters
         if turn_context is None:

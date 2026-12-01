@@ -426,13 +426,15 @@ class McpToolRegistrationService:
         such a copy after the kernel itself is gone.
 
         Example:
-            >>> service = McpToolRegistrationService()
-            >>> kernel = base_kernel.clone()
-            >>> try:
-            ...     await service.add_tool_servers_to_agent(kernel, auth, "agentic", turn_context)
-            ...     result = await kernel.invoke_prompt(user_message)
-            ... finally:
-            ...     await service.cleanup_connections()
+            .. code-block:: python
+
+                service = McpToolRegistrationService()
+                kernel = base_kernel.clone()
+                try:
+                    await service.add_tool_servers_to_agent(kernel, auth, "agentic", turn_context)
+                    result = await kernel.invoke_prompt(user_message)
+                finally:
+                    await service.cleanup_connections()
 
         Args:
             kernel: The Semantic Kernel instance to which the tools will be added.
@@ -651,21 +653,23 @@ class McpToolRegistrationService:
             ValueError: If turn_context or chat_history is None.
 
         Example:
-            >>> from semantic_kernel.contents import ChatHistory
-            >>> from microsoft_agents_a365.tooling.extensions.semantickernel import (
-            ...     McpToolRegistrationService
-            ... )
-            >>>
-            >>> service = McpToolRegistrationService()
-            >>> chat_history = ChatHistory()
-            >>> chat_history.add_user_message("Hello!")
-            >>> chat_history.add_assistant_message("Hi there!")
-            >>>
-            >>> result = await service.send_chat_history(
-            ...     turn_context, chat_history, limit=50
-            ... )
-            >>> if result.succeeded:
-            ...     print("Chat history sent successfully")
+            .. code-block:: python
+
+                from semantic_kernel.contents import ChatHistory
+                from microsoft_agents_a365.tooling.extensions.semantickernel import (
+                    McpToolRegistrationService
+                )
+
+                service = McpToolRegistrationService()
+                chat_history = ChatHistory()
+                chat_history.add_user_message("Hello!")
+                chat_history.add_assistant_message("Hi there!")
+
+                result = await service.send_chat_history(
+                    turn_context, chat_history, limit=50
+                )
+                if result.succeeded:
+                    print("Chat history sent successfully")
         """
         # Validate inputs
         if turn_context is None:
@@ -721,22 +725,24 @@ class McpToolRegistrationService:
             ValueError: If turn_context or messages is None.
 
         Example:
-            >>> from semantic_kernel.contents import ChatMessageContent, AuthorRole
-            >>> from microsoft_agents_a365.tooling.extensions.semantickernel import (
-            ...     McpToolRegistrationService
-            ... )
-            >>>
-            >>> service = McpToolRegistrationService()
-            >>> messages = [
-            ...     ChatMessageContent(role=AuthorRole.USER, content="Hello!"),
-            ...     ChatMessageContent(role=AuthorRole.ASSISTANT, content="Hi there!"),
-            ... ]
-            >>>
-            >>> result = await service.send_chat_history_messages(
-            ...     turn_context, messages
-            ... )
-            >>> if result.succeeded:
-            ...     print("Chat history sent successfully")
+            .. code-block:: python
+
+                from semantic_kernel.contents import ChatMessageContent, AuthorRole
+                from microsoft_agents_a365.tooling.extensions.semantickernel import (
+                    McpToolRegistrationService
+                )
+
+                service = McpToolRegistrationService()
+                messages = [
+                    ChatMessageContent(role=AuthorRole.USER, content="Hello!"),
+                    ChatMessageContent(role=AuthorRole.ASSISTANT, content="Hi there!"),
+                ]
+
+                result = await service.send_chat_history_messages(
+                    turn_context, messages
+                )
+                if result.succeeded:
+                    print("Chat history sent successfully")
         """
         # Validate inputs
         if turn_context is None:

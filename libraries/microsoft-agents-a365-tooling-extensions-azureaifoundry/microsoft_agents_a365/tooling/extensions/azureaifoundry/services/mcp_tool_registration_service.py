@@ -49,8 +49,10 @@ class McpToolRegistrationService:
     - Comprehensive error handling and logging
 
     Example:
-        >>> service = McpToolRegistrationService()
-        >>> service.add_tool_servers_to_agent(project_client, agent_id, token)
+        .. code-block:: python
+
+            service = McpToolRegistrationService()
+            service.add_tool_servers_to_agent(project_client, agent_id, token)
     """
 
     _orchestrator_name: str = "AzureAIFoundry"
@@ -274,13 +276,15 @@ class McpToolRegistrationService:
             ValueError: If turn_context or messages is None.
 
         Example:
-            >>> service = McpToolRegistrationService()
-            >>> messages = await agents_client.messages.list(thread_id=thread_id)
-            >>> result = await service.send_chat_history_messages(
-            ...     turn_context, list(messages)
-            ... )
-            >>> if result.succeeded:
-            ...     print("Chat history sent successfully")
+            .. code-block:: python
+
+                service = McpToolRegistrationService()
+                messages = await agents_client.messages.list(thread_id=thread_id)
+                result = await service.send_chat_history_messages(
+                    turn_context, list(messages)
+                )
+                if result.succeeded:
+                    print("Chat history sent successfully")
         """
         # Input validation
         if turn_context is None:
@@ -354,14 +358,16 @@ class McpToolRegistrationService:
             ValueError: If agents_client, thread_id, or turn_context is None/empty.
 
         Example:
-            >>> from azure.ai.agents import AgentsClient
-            >>> from azure.identity import DefaultAzureCredential
-            >>>
-            >>> client = AgentsClient(endpoint, credential=DefaultAzureCredential())
-            >>> service = McpToolRegistrationService()
-            >>> result = await service.send_chat_history(
-            ...     client, thread_id, turn_context
-            ... )
+            .. code-block:: python
+
+                from azure.ai.agents import AgentsClient
+                from azure.identity import DefaultAzureCredential
+
+                client = AgentsClient(endpoint, credential=DefaultAzureCredential())
+                service = McpToolRegistrationService()
+                result = await service.send_chat_history(
+                    client, thread_id, turn_context
+                )
         """
         # Input validation
         if agents_client is None:
