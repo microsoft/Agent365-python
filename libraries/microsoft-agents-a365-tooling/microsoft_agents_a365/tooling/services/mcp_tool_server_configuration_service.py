@@ -852,9 +852,10 @@ class McpToolServerConfigurationService:
             options: Optional ToolOptions instance containing optional parameters.
 
         Returns:
-            OperationResult: An OperationResult indicating success or failure.
-                             On success, returns OperationResult.success().
-                             On failure, returns OperationResult.failed() with error details.
+            microsoft_agents_a365.runtime.operation_result.OperationResult:
+                An OperationResult indicating success or failure.
+                On success, returns OperationResult.success().
+                On failure, returns OperationResult.failed() with error details.
 
         Raises:
             ValueError: If turn_context is None, chat_history_messages is None,
