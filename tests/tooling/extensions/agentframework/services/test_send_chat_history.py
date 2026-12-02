@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from agent_framework import AgentSession, InMemoryHistoryProvider, Message
 from microsoft_agents.hosting.core import TurnContext
 from microsoft_agents_a365.runtime import OperationError, OperationResult
 from microsoft_agents_a365.tooling.extensions.agentframework.services import (
@@ -67,8 +68,16 @@ class TestSendChatHistoryAsync:
     def mock_chat_message_store(self, sample_chat_messages):
         """Create a mock HistoryProvider."""
         store = AsyncMock()
+        store.source_id = "test-store"
         store.get_messages = AsyncMock(return_value=sample_chat_messages)
         return store
+
+    @pytest.fixture
+    def agent_session(self):
+        """Create an Agent Framework session with state for the mock store."""
+        session = AgentSession(session_id="session-123")
+        session.state["test-store"] = {"key": "value"}
+        return session
 
     @pytest.fixture
     def service(self):
@@ -103,20 +112,35 @@ class TestSendChatHistoryAsync:
     @pytest.mark.asyncio
     @pytest.mark.unit
     async def test_send_chat_history_from_store_validates_store_none(
-        self, service, mock_turn_context
+        self, service, mock_turn_context, agent_session
     ):
         """Test that send_chat_history_from_store raises ValueError for None store."""
         with pytest.raises(ValueError, match="chat_message_store cannot be None"):
-            await service.send_chat_history_from_store(None, mock_turn_context)
+            await service.send_chat_history_from_store(
+                None, mock_turn_context, session=agent_session
+            )
 
     @pytest.mark.asyncio
     @pytest.mark.unit
     async def test_send_chat_history_from_store_validates_turn_context_none(
-        self, service, mock_chat_message_store
+        self, service, mock_chat_message_store, agent_session
     ):
         """Test that send_chat_history_from_store raises ValueError for None turn_context."""
         with pytest.raises(ValueError, match="turn_context cannot be None"):
-            await service.send_chat_history_from_store(mock_chat_message_store, None)
+            await service.send_chat_history_from_store(
+                mock_chat_message_store, None, session=agent_session
+            )
+
+    @pytest.mark.asyncio
+    @pytest.mark.unit
+    async def test_send_chat_history_from_store_validates_session_none(
+        self, service, mock_turn_context, mock_chat_message_store
+    ):
+        """Test that send_chat_history_from_store raises ValueError for None session."""
+        with pytest.raises(ValueError, match="session cannot be None"):
+            await service.send_chat_history_from_store(
+                mock_chat_message_store, mock_turn_context, session=None
+            )
 
     @pytest.mark.asyncio
     @pytest.mark.unit
@@ -228,23 +252,61 @@ class TestSendChatHistoryAsync:
     @pytest.mark.asyncio
     @pytest.mark.unit
     async def test_send_chat_history_from_store_with_store_success(
-        self, service, mock_turn_context, mock_chat_message_store
+        self, service, mock_turn_context, mock_chat_message_store, agent_session
     ):
-        """Test successful send_chat_history_from_store call with ChatMessageStore."""
+        """Test successful send_chat_history_from_store call with a HistoryProvider."""
         # Act
         result = await service.send_chat_history_from_store(
-            mock_chat_message_store, mock_turn_context
+            mock_chat_message_store, mock_turn_context, session=agent_session
         )
 
         # Assert
         assert result.succeeded is True
-        mock_chat_message_store.get_messages.assert_called_once()
+        mock_chat_message_store.get_messages.assert_awaited_once_with(
+            "session-123", state={"key": "value"}
+        )
         service._mcp_server_configuration_service.send_chat_history.assert_called_once()
 
     @pytest.mark.asyncio
     @pytest.mark.unit
+    async def test_send_chat_history_from_store_with_in_memory_history_provider(
+        self, service, mock_turn_context
+    ):
+        """Test send_chat_history_from_store reads a real InMemoryHistoryProvider session."""
+        # Arrange - store messages the way the agent does after a run
+        history = InMemoryHistoryProvider()
+        session = AgentSession(session_id="session-123")
+        await history.save_messages(
+            session.session_id,
+            [
+                Message(role="user", contents=["Hello"], message_id="msg-1"),
+                Message(role="assistant", contents=["Hi there!"], message_id="msg-2"),
+            ],
+            state=session.state.setdefault(history.source_id, {}),
+        )
+
+        # Act
+        result = await service.send_chat_history_from_store(
+            history, mock_turn_context, session=session
+        )
+
+        # Assert
+        assert result.succeeded is True
+        call_args = service._mcp_server_configuration_service.send_chat_history.call_args
+        assert [(m.id, m.role, m.content) for m in call_args.kwargs["chat_history_messages"]] == [
+            ("msg-1", "user", "Hello"),
+            ("msg-2", "assistant", "Hi there!"),
+        ]
+
+    @pytest.mark.asyncio
+    @pytest.mark.unit
     async def test_send_chat_history_from_store_delegates_to_messages_async(
-        self, service, mock_turn_context, mock_chat_message_store, sample_chat_messages
+        self,
+        service,
+        mock_turn_context,
+        mock_chat_message_store,
+        sample_chat_messages,
+        agent_session,
     ):
         """Test that send_chat_history_from_store delegates to send_chat_history_messages."""
         # Arrange
@@ -255,7 +317,7 @@ class TestSendChatHistoryAsync:
 
             # Act
             result = await service.send_chat_history_from_store(
-                mock_chat_message_store, mock_turn_context
+                mock_chat_message_store, mock_turn_context, session=agent_session
             )
 
             # Assert
@@ -422,7 +484,7 @@ class TestSendChatHistoryAsync:
     @pytest.mark.asyncio
     @pytest.mark.unit
     async def test_send_chat_history_from_store_propagates_store_exception(
-        self, service, mock_turn_context
+        self, service, mock_turn_context, agent_session
     ):
         """Test that exceptions from chat_message_store.get_messages() propagate (CRM-001)."""
         # Arrange
@@ -431,7 +493,9 @@ class TestSendChatHistoryAsync:
 
         # Act & Assert
         with pytest.raises(RuntimeError, match="Store connection failed"):
-            await service.send_chat_history_from_store(mock_store, mock_turn_context)
+            await service.send_chat_history_from_store(
+                mock_store, mock_turn_context, session=agent_session
+            )
 
     @pytest.mark.asyncio
     @pytest.mark.unit

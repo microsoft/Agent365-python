@@ -106,13 +106,18 @@ else:
 
 #### send_chat_history_from_store
 
-A convenience method that extracts messages from a `ChatMessageStoreProtocol` and delegates to `send_chat_history_messages`.
+A convenience method that reads an `AgentSession`'s messages from a `HistoryProvider` and delegates to `send_chat_history_messages`. Pass the same session you ran the agent with; the store reads it with `get_messages(session.session_id, state=session.state.get(store.source_id))`.
 
 ```python
-# Using a ChatMessageStore directly
+history = InMemoryHistoryProvider()
+agent = Agent(client=chat_client, context_providers=[history])
+session = agent.create_session()
+await agent.run(user_message, session=session)
+
 result = await service.send_chat_history_from_store(
-    thread.chat_message_store,
-    turn_context
+    history,
+    turn_context,
+    session=session,
 )
 ```
 
@@ -123,9 +128,10 @@ result = await service.send_chat_history_from_store(
 | `send_chat_history_messages` | `chat_messages` | `Sequence[ChatMessage]` | Messages to send |
 | | `turn_context` | `TurnContext` | Conversation context |
 | | `tool_options` | `ToolOptions \| None` | Optional configuration |
-| `send_chat_history_from_store` | `chat_message_store` | `ChatMessageStoreProtocol` | Message store |
+| `send_chat_history_from_store` | `chat_message_store` | `HistoryProvider` | Message store |
 | | `turn_context` | `TurnContext` | Conversation context |
 | | `tool_options` | `ToolOptions \| None` | Optional configuration |
+| | `session` (keyword-only) | `AgentSession` | Session whose history to send |
 
 #### Chat History Integration Flow
 

@@ -630,8 +630,9 @@ class McpToolRegistrationService:
             turn_context: TurnContext from the Agents SDK containing conversation info.
                           Must have a valid activity with conversation.id, activity.id,
                           and activity.text.
-            session: OpenAI Session instance to extract messages from. Must support
-                     the get_items() method which returns a list of TResponseInputItem.
+            session: OpenAI Session instance to extract messages from. Its async
+                     get_items() method is awaited and must return a list of
+                     TResponseInputItem.
             limit: Optional maximum number of items to retrieve from session.
                    If None, retrieves all items.
             options: Optional ToolOptions for customization. If not provided,
@@ -673,9 +674,9 @@ class McpToolRegistrationService:
             # Extract messages from session
             self._logger.info("Extracting messages from OpenAI session")
             if limit is not None:
-                messages = session.get_items(limit=limit)
+                messages = await session.get_items(limit=limit)
             else:
-                messages = session.get_items()
+                messages = await session.get_items()
 
             self._logger.debug(f"Retrieved {len(messages)} items from session")
 

@@ -323,6 +323,39 @@ class TestSuccessPath:
             call_args = mock_method.call_args
             assert call_args.kwargs["turn_context"] == mock_turn_context
 
+    # SP-08
+    @pytest.mark.asyncio
+    @pytest.mark.unit
+    async def test_send_chat_history_with_sqlite_session(self, service, mock_turn_context):
+        """Test send_chat_history awaits get_items() on a real OpenAI Agents SDK session."""
+        from agents import SQLiteSession
+
+        session = SQLiteSession("conversation-123")
+        try:
+            await session.add_items([
+                {"role": "user", "content": "Hello"},
+                {"role": "assistant", "content": "Hi there!"},
+                {"role": "user", "content": "How are you?"},
+            ])
+
+            with patch.object(
+                service.config_service,
+                "send_chat_history",
+                new_callable=AsyncMock,
+            ) as mock_send:
+                mock_send.return_value = OperationResult.success()
+
+                result = await service.send_chat_history(mock_turn_context, session, limit=2)
+
+                assert result.succeeded is True
+                chat_history = mock_send.call_args.kwargs["chat_history_messages"]
+                assert [(m.role, m.content) for m in chat_history] == [
+                    ("assistant", "Hi there!"),
+                    ("user", "How are you?"),
+                ]
+        finally:
+            session.close()
+
 
 # =============================================================================
 # ERROR HANDLING TESTS (EH-01 to EH-05)
@@ -420,14 +453,15 @@ class TestErrorHandling:
     @pytest.mark.unit
     async def test_send_chat_history_get_items_error(self, service, mock_turn_context):
         """Test send_chat_history handles session.get_items() errors."""
-        # Create a mock session that raises an error
+        # Create a mock session whose async get_items() raises an error
         mock_session = Mock()
-        mock_session.get_items.side_effect = Exception("Session error")
+        mock_session.get_items = AsyncMock(side_effect=Exception("Session error"))
 
         result = await service.send_chat_history(mock_turn_context, mock_session)
 
         assert result.succeeded is False
         assert len(result.errors) == 1
+        assert "Session error" in str(result.errors[0].message)
 
 
 # =============================================================================
