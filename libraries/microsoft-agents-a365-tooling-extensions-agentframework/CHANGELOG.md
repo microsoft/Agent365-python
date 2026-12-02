@@ -4,6 +4,21 @@ All notable changes to this package will be documented in this file.
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- `McpToolRegistrationService.send_chat_history_from_store` now requires a
+  keyword-only `session: AgentSession` argument, the session you ran the agent with:
+  `await service.send_chat_history_from_store(history_provider, turn_context, session=session)`.
+  Messages are read with `get_messages(session.session_id, state=...)`, using the state
+  the agent keeps for the provider in `session.state`. Code that calls the method
+  without `session` failed before this change too (see Fixed).
+
+### Fixed
+
+- `send_chat_history_from_store` no longer raises `TypeError`. It called
+  `HistoryProvider.get_messages()` without the required `session_id`, so every call
+  failed.
+
 ### Documentation
 
 - Reference documentation: docstrings use fully qualified cross-references, and code samples use

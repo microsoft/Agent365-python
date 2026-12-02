@@ -195,6 +195,8 @@ class AgentNotification:
             lifecycle_event: The lifecycle event to listen for. Use "*" to match all
                 lifecycle events, or specify an event value from
                 :class:`microsoft_agents_a365.notifications.models.agent_lifecycle_event.AgentLifecycleEvent`.
+                A specific event matches only activities whose ``value_type`` equals it
+                (case-insensitive).
             **kwargs: Additional keyword arguments passed to the app's add_route method.
 
         Returns:
@@ -207,6 +209,7 @@ class AgentNotification:
                 async def handle_user_created(context, state, notification):
                     print("New user created")
         """
+        registered_event = self._normalize_lifecycleevent(lifecycle_event)
 
         def route_selector(context: TurnContext) -> bool:
             ch = context.activity.channel_id
@@ -216,11 +219,12 @@ class AgentNotification:
                 return False
             if context.activity.name != NotificationTypes.AGENT_LIFECYCLE:
                 return False
-            if lifecycle_event == "*":
+            if registered_event == "*":
                 return True
-            if context.activity.value_type not in self._known_lifecycle_events:
+            if registered_event not in self._known_lifecycle_events:
                 return False
-            return True
+            received_event = self._normalize_lifecycleevent(context.activity.value_type)
+            return received_event == registered_event
 
         def create_handler(handler: AgentHandler):
             async def route_handler(context: TurnContext, state: TurnState):
@@ -369,7 +373,7 @@ class AgentNotification:
                 async def handle_any_lifecycle_event(context, state, notification):
                     print(f"Lifecycle event type: {notification.notification_type}")
         """
-        return self.on_lifecycle_notification("*", **kwargs)
+        return self.on_agent_lifecycle_notification("*", **kwargs)
 
     def on_user_created(
         self, **kwargs: Any
@@ -392,7 +396,7 @@ class AgentNotification:
                 async def handle_user_created(context, state, notification):
                     print("New agentic user identity created")
         """
-        return self.on_lifecycle_notification(AgentLifecycleEvent.USERCREATED, **kwargs)
+        return self.on_agent_lifecycle_notification(AgentLifecycleEvent.USERCREATED, **kwargs)
 
     def on_user_workload_onboarding(
         self, **kwargs: Any
@@ -415,7 +419,7 @@ class AgentNotification:
                 async def handle_onboarding_update(context, state, notification):
                     print("User workload onboarding status updated")
         """
-        return self.on_lifecycle_notification(
+        return self.on_agent_lifecycle_notification(
             AgentLifecycleEvent.USERWORKLOADONBOARDINGUPDATED, **kwargs
         )
 
@@ -440,7 +444,7 @@ class AgentNotification:
                 async def handle_user_deleted(context, state, notification):
                     print("Agentic user identity deleted")
         """
-        return self.on_lifecycle_notification(AgentLifecycleEvent.USERDELETED, **kwargs)
+        return self.on_agent_lifecycle_notification(AgentLifecycleEvent.USERDELETED, **kwargs)
 
     def on_user_undeleted(
         self, **kwargs: Any
@@ -463,7 +467,7 @@ class AgentNotification:
                 async def handle_user_undeleted(context, state, notification):
                     print("Agentic user identity un-deleted")
         """
-        return self.on_lifecycle_notification(AgentLifecycleEvent.USERUNDELETED, **kwargs)
+        return self.on_agent_lifecycle_notification(AgentLifecycleEvent.USERUNDELETED, **kwargs)
 
     def on_user_updated(
         self, **kwargs: Any
@@ -486,7 +490,7 @@ class AgentNotification:
                 async def handle_user_updated(context, state, notification):
                     print("Agentic user identity updated")
         """
-        return self.on_lifecycle_notification(AgentLifecycleEvent.USERUPDATED, **kwargs)
+        return self.on_agent_lifecycle_notification(AgentLifecycleEvent.USERUPDATED, **kwargs)
 
     def on_user_manager_updated(
         self, **kwargs: Any
@@ -509,7 +513,9 @@ class AgentNotification:
                 async def handle_user_manager_updated(context, state, notification):
                     print("Agentic user manager updated")
         """
-        return self.on_lifecycle_notification(AgentLifecycleEvent.USERMANAGERUPDATED, **kwargs)
+        return self.on_agent_lifecycle_notification(
+            AgentLifecycleEvent.USERMANAGERUPDATED, **kwargs
+        )
 
     def on_user_enabled(
         self, **kwargs: Any
@@ -532,7 +538,7 @@ class AgentNotification:
                 async def handle_user_enabled(context, state, notification):
                     print("Agentic user enabled")
         """
-        return self.on_lifecycle_notification(AgentLifecycleEvent.USERENABLED, **kwargs)
+        return self.on_agent_lifecycle_notification(AgentLifecycleEvent.USERENABLED, **kwargs)
 
     def on_user_disabled(
         self, **kwargs: Any
@@ -555,7 +561,7 @@ class AgentNotification:
                 async def handle_user_disabled(context, state, notification):
                     print("Agentic user disabled")
         """
-        return self.on_lifecycle_notification(AgentLifecycleEvent.USERDISABLED, **kwargs)
+        return self.on_agent_lifecycle_notification(AgentLifecycleEvent.USERDISABLED, **kwargs)
 
     @staticmethod
     def _normalize_subchannel(value: str | AgentSubChannel | None) -> str:

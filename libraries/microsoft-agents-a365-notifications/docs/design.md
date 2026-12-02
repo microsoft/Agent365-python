@@ -261,9 +261,11 @@ Lifecycle event routing:
 
 1. Checks channel is `"agents"`
 2. Checks activity name is `NotificationTypes.AGENT_LIFECYCLE`
-3. Matches against registered lifecycle event or `*` for all events
+3. Matches `*` for all events; otherwise the registered event must be a known lifecycle event and equal the activity's `value_type` (case-insensitive)
 
 ```python
+registered_event = self._normalize_lifecycleevent(lifecycle_event)
+
 def route_selector(context: TurnContext) -> bool:
     ch = context.activity.channel_id
     received_channel = (ch.channel if ch else "").lower()
@@ -272,9 +274,11 @@ def route_selector(context: TurnContext) -> bool:
         return False
     if context.activity.name != NotificationTypes.AGENT_LIFECYCLE:
         return False
-    if lifecycle_event == "*":
+    if registered_event == "*":
         return True
-    return context.activity.value_type in self._known_lifecycle_events
+    if registered_event not in self._known_lifecycle_events:
+        return False
+    return self._normalize_lifecycleevent(context.activity.value_type) == registered_event
 ```
 
 ## Usage Example

@@ -56,9 +56,10 @@ run in Azure AI Foundry, so the service holds no MCP connections and has no clea
 - `send_chat_history_messages(turn_context, messages, tool_options=None)` converts a sequence of
   `ThreadMessage` objects to `ChatHistoryMessage` and sends them to the MCP platform.
 - `send_chat_history(agents_client, thread_id, turn_context, tool_options=None)` reads the
-  thread's messages with `async for message in agents_client.messages.list(thread_id=...)`, so it
-  needs an async client such as `azure.ai.agents.aio.AgentsClient`, and then delegates to
-  `send_chat_history_messages()`.
+  thread's messages and then delegates to `send_chat_history_messages()`. It accepts either the
+  async client (`azure.ai.agents.aio.AgentsClient`), whose pager it reads with `async for`, or the
+  sync client (`azure.ai.agents.AgentsClient`, for example `project_client.agents`), whose pager it
+  reads in a worker thread so the event loop isn't blocked.
 
 Both return an `OperationResult`.
 

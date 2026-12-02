@@ -657,8 +657,9 @@ class McpToolRegistrationService:
             turn_context: :class:`microsoft_agents.hosting.core.turn_context.TurnContext` from
                 the Agents SDK containing conversation info. Must have a valid activity with
                 ``conversation.id``, ``activity.id``, and ``activity.text``.
-            session: OpenAI Agents SDK ``Session`` to extract messages from. Its
-                ``get_items()`` method returns the session's items.
+            session: OpenAI Agents SDK ``Session`` to extract messages from. Its async
+                ``get_items()`` method is awaited and must return a list of
+                ``TResponseInputItem``.
             limit: Optional maximum number of items to retrieve from session.
                 If None, retrieves all items.
             options: Optional
@@ -677,12 +678,13 @@ class McpToolRegistrationService:
         Example:
             .. code-block:: python
 
-                from agents import Runner, SQLiteSession
+                from agents import Agent, Runner, SQLiteSession
                 from microsoft_agents_a365.tooling.extensions.openai import (
                     McpToolRegistrationService,
                 )
 
                 service = McpToolRegistrationService()
+                agent = Agent(name="my-agent", model="gpt-4")
                 session = SQLiteSession("conversation-123")
 
                 # In your agent handler:
@@ -701,9 +703,9 @@ class McpToolRegistrationService:
             # Extract messages from session
             self._logger.info("Extracting messages from OpenAI session")
             if limit is not None:
-                messages = session.get_items(limit=limit)
+                messages = await session.get_items(limit=limit)
             else:
-                messages = session.get_items()
+                messages = await session.get_items()
 
             self._logger.debug(f"Retrieved {len(messages)} items from session")
 
