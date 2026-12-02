@@ -2,6 +2,20 @@
 
 All notable changes to this package will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- `AgentNotification.on_lifecycle()` and the `on_user_*()` lifecycle decorators
+  (`on_user_created()`, `on_user_workload_onboarding()`, `on_user_deleted()`,
+  `on_user_undeleted()`, `on_user_updated()`, `on_user_manager_updated()`,
+  `on_user_enabled()`, and `on_user_disabled()`) no longer raise `AttributeError`
+  when you register a handler. They called a method that doesn't exist.
+- A handler registered for a specific lifecycle event, with an `on_user_*()`
+  decorator or `on_agent_lifecycle_notification(event)`, now runs only for that
+  event. Previously it matched every known lifecycle event. The event is compared
+  with the activity's `value_type` without regard to case.
+
 ## [2.0.0] - 2026-10-20
 
 ### Breaking Changes

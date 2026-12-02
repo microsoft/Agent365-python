@@ -6,6 +6,10 @@ All notable changes to this package will be documented in this file.
 
 ### Fixed
 
+- `McpToolRegistrationService.send_chat_history` now awaits `session.get_items()`.
+  `get_items()` is async in the OpenAI Agents SDK `Session` protocol. Without the
+  `await`, the method returned a failed `OperationResult` and never sent history
+  for real sessions such as `SQLiteSession`.
 - `McpToolRegistrationService.add_tool_servers_to_agent` reuses an MCP server that an earlier call
   attached only when the server is still connected and its URL and request headers match the
   current turn's. Every other server from an earlier call is replaced or dropped, and closed, also

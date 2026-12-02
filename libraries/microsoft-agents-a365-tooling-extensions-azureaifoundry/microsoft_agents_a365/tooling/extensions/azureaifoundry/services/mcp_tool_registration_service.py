@@ -10,11 +10,14 @@ servers to agents.
 """
 
 # Standard library imports
+import asyncio
 import logging
-from typing import List, Optional, Sequence, Tuple
+from collections.abc import AsyncIterable
+from typing import List, Optional, Sequence, Tuple, Union
 
 # Third-party imports - Azure AI
 from azure.ai.agents import AgentsClient
+from azure.ai.agents.aio import AgentsClient as AsyncAgentsClient
 from azure.ai.agents.models import McpTool, ThreadMessage, ToolResources
 from azure.ai.projects import AIProjectClient
 from azure.identity import DefaultAzureCredential
@@ -337,7 +340,7 @@ class McpToolRegistrationService:
 
     async def send_chat_history(
         self,
-        agents_client: AgentsClient,
+        agents_client: Union[AgentsClient, AsyncAgentsClient],
         thread_id: str,
         turn_context: TurnContext,
         tool_options: Optional[ToolOptions] = None,
@@ -350,7 +353,11 @@ class McpToolRegistrationService:
         format, and sends them to the MCP platform.
 
         Args:
-            agents_client: The Azure AI Foundry AgentsClient instance.
+            agents_client: The Azure AI Foundry AgentsClient instance. Either the
+                async client (``azure.ai.agents.aio.AgentsClient``) or the sync client
+                (``azure.ai.agents.AgentsClient``, for example ``project_client.agents``)
+                is accepted. Messages from a sync client are read in a worker thread so
+                the event loop isn't blocked.
             thread_id: The thread ID containing the messages to send.
             turn_context: TurnContext from the Agents SDK containing conversation info.
             tool_options: Optional configuration for the request.
@@ -383,9 +390,12 @@ class McpToolRegistrationService:
 
         try:
             # Retrieve messages from the thread
-            messages: List[ThreadMessage] = []
-            async for message in agents_client.messages.list(thread_id=thread_id):
-                messages.append(message)
+            pager = agents_client.messages.list(thread_id=thread_id)
+            if isinstance(pager, AsyncIterable):
+                messages: List[ThreadMessage] = [message async for message in pager]
+            else:
+                # The sync client's pager makes blocking HTTP calls while it's iterated.
+                messages = await asyncio.to_thread(list, pager)
 
             self._logger.info(f"Retrieved {len(messages)} messages from thread {thread_id}")
 

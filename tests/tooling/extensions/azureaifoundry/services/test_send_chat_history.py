@@ -3,10 +3,14 @@
 
 """Unit tests for send_chat_history methods in McpToolRegistrationService for Azure AI Foundry."""
 
+import threading
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
+from azure.core.async_paging import AsyncItemPaged
+from azure.core.paging import ItemPaged
 from microsoft_agents_a365.runtime import OperationResult
 from microsoft_agents_a365.tooling.models import ToolOptions
 
@@ -495,6 +499,62 @@ class TestSuccessPath:
             call_args = mock_method.call_args
             assert call_args.kwargs["turn_context"] == mock_turn_context
             assert len(call_args.kwargs["messages"]) == len(sample_thread_messages)
+
+    @pytest.mark.asyncio
+    @pytest.mark.unit
+    async def test_send_chat_history_with_async_client_pager(
+        self, service, mock_turn_context, sample_thread_messages
+    ):
+        """Test send_chat_history reads the AsyncItemPaged returned by the aio AgentsClient."""
+
+        async def get_next(continuation_token: str | None) -> list[MockThreadMessage]:
+            return sample_thread_messages
+
+        async def extract_data(
+            response: list[MockThreadMessage],
+        ) -> tuple[None, AsyncIteratorMock]:
+            return None, AsyncIteratorMock(response)
+
+        mock_client = Mock()
+        mock_client.messages.list = Mock(return_value=AsyncItemPaged(get_next, extract_data))
+
+        result = await service.send_chat_history(mock_client, "thread-123", mock_turn_context)
+
+        assert result.succeeded is True
+        call_args = service._mcp_server_configuration_service.send_chat_history.call_args
+        assert [m.id for m in call_args.kwargs["chat_history_messages"]] == [
+            m.id for m in sample_thread_messages
+        ]
+
+    @pytest.mark.asyncio
+    @pytest.mark.unit
+    async def test_send_chat_history_with_sync_client_pager(
+        self, service, mock_turn_context, sample_thread_messages
+    ):
+        """Test send_chat_history reads the sync ItemPaged off the event loop thread."""
+        fetch_threads: list[int] = []
+
+        def get_next(continuation_token: str | None) -> list[MockThreadMessage]:
+            fetch_threads.append(threading.get_ident())
+            return sample_thread_messages
+
+        def extract_data(
+            response: list[MockThreadMessage],
+        ) -> tuple[None, Iterator[MockThreadMessage]]:
+            return None, iter(response)
+
+        mock_client = Mock()
+        mock_client.messages.list = Mock(return_value=ItemPaged(get_next, extract_data))
+
+        result = await service.send_chat_history(mock_client, "thread-123", mock_turn_context)
+
+        assert result.succeeded is True
+        call_args = service._mcp_server_configuration_service.send_chat_history.call_args
+        assert [m.id for m in call_args.kwargs["chat_history_messages"]] == [
+            m.id for m in sample_thread_messages
+        ]
+        assert fetch_threads
+        assert threading.get_ident() not in fetch_threads
 
 
 # =============================================================================

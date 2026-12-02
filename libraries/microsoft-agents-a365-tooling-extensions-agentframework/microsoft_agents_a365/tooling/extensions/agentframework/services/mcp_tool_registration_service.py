@@ -8,7 +8,13 @@ import uuid
 from datetime import datetime, timezone
 from typing import TYPE_CHECKING, List, Optional, Sequence
 
-from agent_framework import RawAgent, Message, HistoryProvider, MCPStreamableHTTPTool
+from agent_framework import (
+    AgentSession,
+    RawAgent,
+    Message,
+    HistoryProvider,
+    MCPStreamableHTTPTool,
+)
 import httpx
 
 if TYPE_CHECKING:
@@ -334,30 +340,40 @@ class McpToolRegistrationService:
         chat_message_store: HistoryProvider,
         turn_context: TurnContext,
         tool_options: Optional[ToolOptions] = None,
+        *,
+        session: AgentSession,
     ) -> OperationResult:
         """
         Send chat history from a HistoryProvider to the MCP platform.
 
-        This is a convenience method that extracts messages from the store
-        and delegates to send_chat_history_messages().
+        This is a convenience method that reads the session's messages from the
+        store and delegates to send_chat_history_messages().
 
         Args:
             chat_message_store: HistoryProvider containing the conversation history.
             turn_context: TurnContext from the Agents SDK containing conversation info.
             tool_options: Optional configuration for the request.
+            session: The AgentSession whose history to send. Messages are read with
+                ``chat_message_store.get_messages(session.session_id, state=...)``, using
+                the state the agent keeps for the store in ``session.state``.
 
         Returns:
             OperationResult indicating success or failure of the operation.
 
         Raises:
-            ValueError: If chat_message_store or turn_context is None.
+            ValueError: If chat_message_store, turn_context, or session is None.
 
         Example:
             .. code-block:: python
 
+                history = InMemoryHistoryProvider()
+                agent = Agent(client=chat_client, context_providers=[history])
+                session = agent.create_session()
+                await agent.run(user_message, session=session)
+
                 service = McpToolRegistrationService()
                 result = await service.send_chat_history_from_store(
-                    thread.chat_message_store, turn_context
+                    history, turn_context, session=session
                 )
         """
         # Input validation
@@ -367,8 +383,14 @@ class McpToolRegistrationService:
         if turn_context is None:
             raise ValueError("turn_context cannot be None")
 
-        # Extract messages from the store
-        messages = await chat_message_store.get_messages()
+        if session is None:
+            raise ValueError("session cannot be None")
+
+        # Extract the session's messages from the store
+        messages = await chat_message_store.get_messages(
+            session.session_id,
+            state=session.state.get(chat_message_store.source_id),
+        )
 
         # Delegate to the primary implementation
         return await self.send_chat_history_messages(
