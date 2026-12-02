@@ -650,22 +650,22 @@ class McpToolRegistrationService:
         Example:
             .. code-block:: python
 
-                from agents import Agent, Runner
+                from agents import Agent, Runner, SQLiteSession
                 from microsoft_agents_a365.tooling.extensions.openai import (
                     McpToolRegistrationService
                 )
 
                 service = McpToolRegistrationService()
                 agent = Agent(name="my-agent", model="gpt-4")
+                session = SQLiteSession("conversation-123")
 
                 # In your agent handler:
-                async with Runner.run(agent, messages) as result:
-                    session = result.session
-                    op_result = await service.send_chat_history(
-                        turn_context, session
-                    )
-                    if op_result.succeeded:
-                        print("Chat history sent successfully")
+                await Runner.run(agent, user_message, session=session)
+                op_result = await service.send_chat_history(
+                    turn_context, session
+                )
+                if op_result.succeeded:
+                    print("Chat history sent successfully")
         """
         # Validate inputs
         if turn_context is None:

@@ -874,8 +874,18 @@ class McpToolServerConfigurationService:
                 from microsoft_agents_a365.tooling.models import ChatHistoryMessage
 
                 history = [
-                    ChatHistoryMessage("msg-1", "user", "Hello", datetime.now(timezone.utc)),
-                    ChatHistoryMessage("msg-2", "assistant", "Hi!", datetime.now(timezone.utc))
+                    ChatHistoryMessage(
+                        id="msg-1",
+                        role="user",
+                        content="Hello",
+                        timestamp=datetime.now(timezone.utc),
+                    ),
+                    ChatHistoryMessage(
+                        id="msg-2",
+                        role="assistant",
+                        content="Hi!",
+                        timestamp=datetime.now(timezone.utc),
+                    ),
                 ]
 
                 service = McpToolServerConfigurationService()

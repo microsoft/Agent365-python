@@ -52,7 +52,9 @@ class McpToolRegistrationService:
         .. code-block:: python
 
             service = McpToolRegistrationService()
-            service.add_tool_servers_to_agent(project_client, agent_id, token)
+            await service.add_tool_servers_to_agent(
+                project_client, auth, "agentic", turn_context
+            )
     """
 
     _orchestrator_name: str = "AzureAIFoundry"
@@ -279,9 +281,11 @@ class McpToolRegistrationService:
             .. code-block:: python
 
                 service = McpToolRegistrationService()
-                messages = await agents_client.messages.list(thread_id=thread_id)
+                messages = [
+                    message async for message in agents_client.messages.list(thread_id=thread_id)
+                ]
                 result = await service.send_chat_history_messages(
-                    turn_context, list(messages)
+                    turn_context, messages
                 )
                 if result.succeeded:
                     print("Chat history sent successfully")
@@ -360,8 +364,8 @@ class McpToolRegistrationService:
         Example:
             .. code-block:: python
 
-                from azure.ai.agents import AgentsClient
-                from azure.identity import DefaultAzureCredential
+                from azure.ai.agents.aio import AgentsClient
+                from azure.identity.aio import DefaultAzureCredential
 
                 client = AgentsClient(endpoint, credential=DefaultAzureCredential())
                 service = McpToolRegistrationService()
