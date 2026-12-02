@@ -287,11 +287,13 @@ class McpToolRegistrationService:
             correctly for real-time threat protection.
 
         Example:
-            >>> service = McpToolRegistrationService()
-            >>> messages = [Message(role="user", text="Hello")]
-            >>> result = await service.send_chat_history_messages(messages, turn_context)
-            >>> if result.succeeded:
-            ...     print("Chat history sent successfully")
+            .. code-block:: python
+
+                service = McpToolRegistrationService()
+                messages = [Message(role="user", text="Hello")]
+                result = await service.send_chat_history_messages(messages, turn_context)
+                if result.succeeded:
+                    print("Chat history sent successfully")
         """
         # Input validation
         if chat_messages is None:

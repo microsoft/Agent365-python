@@ -852,9 +852,10 @@ class McpToolServerConfigurationService:
             options: Optional ToolOptions instance containing optional parameters.
 
         Returns:
-            OperationResult: An OperationResult indicating success or failure.
-                             On success, returns OperationResult.success().
-                             On failure, returns OperationResult.failed() with error details.
+            microsoft_agents_a365.runtime.operation_result.OperationResult:
+                An OperationResult indicating success or failure.
+                On success, returns OperationResult.success().
+                On failure, returns OperationResult.failed() with error details.
 
         Raises:
             ValueError: If turn_context is None, chat_history_messages is None,
@@ -867,18 +868,30 @@ class McpToolServerConfigurationService:
             is registered correctly for real-time threat protection.
 
         Example:
-            >>> from datetime import datetime, timezone
-            >>> from microsoft_agents_a365.tooling.models import ChatHistoryMessage
-            >>>
-            >>> history = [
-            ...     ChatHistoryMessage("msg-1", "user", "Hello", datetime.now(timezone.utc)),
-            ...     ChatHistoryMessage("msg-2", "assistant", "Hi!", datetime.now(timezone.utc))
-            ... ]
-            >>>
-            >>> service = McpToolServerConfigurationService()
-            >>> result = await service.send_chat_history(turn_context, history)
-            >>> if result.succeeded:
-            ...     print("Chat history sent successfully")
+            .. code-block:: python
+
+                from datetime import datetime, timezone
+                from microsoft_agents_a365.tooling.models import ChatHistoryMessage
+
+                history = [
+                    ChatHistoryMessage(
+                        id="msg-1",
+                        role="user",
+                        content="Hello",
+                        timestamp=datetime.now(timezone.utc),
+                    ),
+                    ChatHistoryMessage(
+                        id="msg-2",
+                        role="assistant",
+                        content="Hi!",
+                        timestamp=datetime.now(timezone.utc),
+                    ),
+                ]
+
+                service = McpToolServerConfigurationService()
+                result = await service.send_chat_history(turn_context, history)
+                if result.succeeded:
+                    print("Chat history sent successfully")
         """
         # Validate input parameters
         if turn_context is None:

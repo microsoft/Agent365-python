@@ -306,14 +306,16 @@ class McpToolRegistrationService:
         an agent that holds them that way doesn't keep them open.
 
         Example:
-            >>> service = McpToolRegistrationService()
-            >>> try:
-            ...     agent = await service.add_tool_servers_to_agent(
-            ...         base_agent, auth, "agentic", turn_context
-            ...     )
-            ...     result = await Runner.run(agent, user_message)
-            ... finally:
-            ...     await service.cleanup_all_servers()
+            .. code-block:: python
+
+                service = McpToolRegistrationService()
+                try:
+                    agent = await service.add_tool_servers_to_agent(
+                        base_agent, auth, "agentic", turn_context
+                    )
+                    result = await Runner.run(agent, user_message)
+                finally:
+                    await service.cleanup_all_servers()
 
         Args:
             agent: The existing agent to add servers to
@@ -647,22 +649,24 @@ class McpToolRegistrationService:
             ValueError: If turn_context is None or session is None.
 
         Example:
-            >>> from agents import Agent, Runner
-            >>> from microsoft_agents_a365.tooling.extensions.openai import (
-            ...     McpToolRegistrationService
-            ... )
-            >>>
-            >>> service = McpToolRegistrationService()
-            >>> agent = Agent(name="my-agent", model="gpt-4")
-            >>>
-            >>> # In your agent handler:
-            >>> async with Runner.run(agent, messages) as result:
-            ...     session = result.session
-            ...     op_result = await service.send_chat_history(
-            ...         turn_context, session
-            ...     )
-            ...     if op_result.succeeded:
-            ...         print("Chat history sent successfully")
+            .. code-block:: python
+
+                from agents import Agent, Runner, SQLiteSession
+                from microsoft_agents_a365.tooling.extensions.openai import (
+                    McpToolRegistrationService
+                )
+
+                service = McpToolRegistrationService()
+                agent = Agent(name="my-agent", model="gpt-4")
+                session = SQLiteSession("conversation-123")
+
+                # In your agent handler:
+                await Runner.run(agent, user_message, session=session)
+                op_result = await service.send_chat_history(
+                    turn_context, session
+                )
+                if op_result.succeeded:
+                    print("Chat history sent successfully")
         """
         # Validate inputs
         if turn_context is None:
@@ -731,21 +735,23 @@ class McpToolRegistrationService:
             real-time threat protection.
 
         Example:
-            >>> from microsoft_agents_a365.tooling.extensions.openai import (
-            ...     McpToolRegistrationService
-            ... )
-            >>>
-            >>> service = McpToolRegistrationService()
-            >>> messages = [
-            ...     {"role": "user", "content": "Hello"},
-            ...     {"role": "assistant", "content": "Hi there!"},
-            ... ]
-            >>>
-            >>> result = await service.send_chat_history_messages(
-            ...     turn_context, messages
-            ... )
-            >>> if result.succeeded:
-            ...     print("Chat history sent successfully")
+            .. code-block:: python
+
+                from microsoft_agents_a365.tooling.extensions.openai import (
+                    McpToolRegistrationService
+                )
+
+                service = McpToolRegistrationService()
+                messages = [
+                    {"role": "user", "content": "Hello"},
+                    {"role": "assistant", "content": "Hi there!"},
+                ]
+
+                result = await service.send_chat_history_messages(
+                    turn_context, messages
+                )
+                if result.succeeded:
+                    print("Chat history sent successfully")
         """
         # Validate inputs
         if turn_context is None:
