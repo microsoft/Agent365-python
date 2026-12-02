@@ -198,14 +198,16 @@ class McpToolRegistrationService:
         clone the base agent before calling this method rather than after.
 
         Example:
-            >>> service = McpToolRegistrationService()
-            >>> agent = base_agent.clone()
-            >>> try:
-            ...     await service.add_tool_servers_to_agent(agent, auth, "agentic", turn_context)
-            ...     async for event in Runner(agent=agent, ...).run_async(...):
-            ...         ...
-            ... finally:
-            ...     await service.cleanup()
+            .. code-block:: python
+
+                service = McpToolRegistrationService()
+                agent = base_agent.clone()
+                try:
+                    await service.add_tool_servers_to_agent(agent, auth, "agentic", turn_context)
+                    async for event in Runner(agent=agent, ...).run_async(...):
+                        ...
+                finally:
+                    await service.cleanup()
 
         Args:
             agent: The existing agent to add servers to.
