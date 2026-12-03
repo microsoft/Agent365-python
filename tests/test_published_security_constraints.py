@@ -136,6 +136,20 @@ def test_tooling_publishes_required_runtime_dependency(
     assert str(requirements[0].specifier) == "==0.0.0"
 
 
+def test_agentframework_wheel_excludes_search_placeholder(
+    published_requirements: dict[str, list[Requirement]],
+) -> None:
+    # Without a published constraint, installs outside the workspace can select a
+    # wheel that replaces agent_framework/__init__.py with an empty file.
+    requirements = published_requirements[PACKAGE_PREFIX + "tooling-extensions-agentframework"]
+    assert any(
+        canonicalize_name(requirement.name) == "agent-framework-azure-ai-search"
+        and requirement.marker is None
+        and not requirement.specifier.contains("0.0.0a1", prereleases=True)
+        for requirement in requirements
+    )
+
+
 def _runtime_requirements(
     name: str, published: dict[str, list[Requirement]]
 ) -> Iterator[Requirement]:
