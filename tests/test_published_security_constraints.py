@@ -28,16 +28,17 @@ SECURITY_FLOORS = {
     "pyjwt": "2.14.0",
     "python-multipart": "0.0.30",
 }
-MCP_REQUIREMENTS = {"mcp", "anyio", "python-multipart", "pyjwt"}
+HOSTING_REQUIREMENTS = {"pyjwt", "opentelemetry-api"}
+MCP_REQUIREMENTS = HOSTING_REQUIREMENTS | {"mcp", "anyio", "python-multipart"}
 EXPECTED_REQUIREMENTS = {
-    "notifications": {"pyjwt"},
+    "notifications": HOSTING_REQUIREMENTS,
     "runtime": {"pyjwt"},
-    "tooling": {"pyjwt"},
-    "tooling-extensions-agentframework": MCP_REQUIREMENTS | {"opentelemetry-api"},
-    "tooling-extensions-azureaifoundry": {"pyjwt"},
-    "tooling-extensions-googleadk": MCP_REQUIREMENTS | {"pyasn1", "opentelemetry-api"},
+    "tooling": HOSTING_REQUIREMENTS,
+    "tooling-extensions-agentframework": MCP_REQUIREMENTS,
+    "tooling-extensions-azureaifoundry": HOSTING_REQUIREMENTS,
+    "tooling-extensions-googleadk": MCP_REQUIREMENTS | {"pyasn1"},
     "tooling-extensions-openai": MCP_REQUIREMENTS,
-    "tooling-extensions-semantickernel": MCP_REQUIREMENTS | {"opentelemetry-api"},
+    "tooling-extensions-semantickernel": MCP_REQUIREMENTS,
 }
 
 

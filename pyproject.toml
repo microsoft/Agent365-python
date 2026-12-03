@@ -54,7 +54,7 @@ dev-dependencies = [
 # Security-critical transitive dependencies must also be declared by affected libraries
 # so the build backend includes their minimum versions in published wheel metadata.
 constraint-dependencies = [
-    # --- OpenTelemetry (transitive dependencies of retained AI frameworks) ---
+    # --- OpenTelemetry (transitive dependencies of hosting and AI frameworks) ---
     "opentelemetry-api >= 1.45.2",
     "opentelemetry-sdk >= 1.36.0",
 

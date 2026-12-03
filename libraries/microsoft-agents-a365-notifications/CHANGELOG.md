@@ -4,6 +4,11 @@ All notable changes to this package will be documented in this file.
 
 ## [Unreleased]
 
+### Security
+
+- Require `opentelemetry-api >= 1.45.2` when installing the notification
+  package so the hosting SDK cannot resolve an affected version.
+
 ### Fixed
 
 - `AgentNotification.on_lifecycle()` and the `on_user_*()` lifecycle decorators

@@ -32,7 +32,6 @@ dependencies = [
     "anyio",
     "python-multipart",
     "pyasn1",
-    "opentelemetry-api",
 ]
 
 [project.urls]

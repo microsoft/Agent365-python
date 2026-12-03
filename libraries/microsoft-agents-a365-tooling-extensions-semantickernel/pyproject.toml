@@ -31,7 +31,6 @@ dependencies = [
     "mcp",
     "anyio",
     "python-multipart",
-    "opentelemetry-api",
 ]
 
 [project.urls]

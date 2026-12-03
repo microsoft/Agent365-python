@@ -5,6 +5,13 @@ All notable changes to the `microsoft-agents-a365-tooling` package will be docum
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- Require `opentelemetry-api >= 1.45.2` for the hosting SDK. All five tooling
+  adapters inherit this requirement when installed outside the workspace.
+
 ## [2.0.0] - 2026-10-20
 
 ### Security
