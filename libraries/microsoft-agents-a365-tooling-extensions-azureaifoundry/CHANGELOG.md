@@ -13,13 +13,3 @@ All notable changes to this package will be documented in this file.
   messages in a worker thread, so the event loop isn't blocked, and keeps using
   `async for` with the async `azure.ai.agents.aio.AgentsClient`. The `agents_client`
   annotation now accepts either client.
-
-### Documentation
-
-- Reference documentation: docstrings use fully qualified cross-references, and code samples use
-  `code-block` directives instead of `>>>` prompts so they render correctly on Microsoft Learn.
-- The `McpToolRegistrationService` class example shows how to send chat history with the
-  project client's agents client.
-- The README describes how `add_tool_servers_to_agent` updates the Azure AI Foundry agent
-  definition on each call, links `SUPPORT.md`, and uses absolute links so they work on PyPI. The
-  design document no longer describes a nonexistent `register_tools()` method.

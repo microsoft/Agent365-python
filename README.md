@@ -35,14 +35,15 @@ The best way to consume this SDK is via our PyPI packages found here: [pypi.org]
 
 ### Upgrading to 3.0
 
-These notes describe the 3.0 code on `main`. Check the package's release history on PyPI before upgrading: an unpinned `pip install` normally selects a stable release, and an earlier prerelease may not include everything documented here.
+These notes describe the Python v3 source. Check the package's release history on PyPI before upgrading: an unpinned `pip install` normally selects a stable release, and an earlier prerelease may not include everything documented here.
 
-The 3.0 package set consists of `microsoft-agents-a365-notifications`, `microsoft-agents-a365-runtime`, `microsoft-agents-a365-tooling`, and five `microsoft-agents-a365-tooling-extensions-` packages: `agentframework`, `azureaifoundry`, `googleadk`, `openai`, and `semantickernel`. Before you upgrade:
+Python v3 has seven packages: Notifications, Runtime, Tooling, and the Agent Framework, Azure AI Foundry, Google ADK, and OpenAI tooling extensions. Before you upgrade:
 
 - **Observability packages are retired.** The `microsoft-agents-a365-observability-*` packages aren't released in 3.0. Move to `microsoft-opentelemetry` by following the [Observability migration guide](docs/observability-migration.md).
+- **Migrate Python Semantic Kernel applications to Agent Framework.** There is no stable v3 wheel for `microsoft-agents-a365-tooling-extensions-semantickernel`. Existing releases remain available. Use the [Agent Framework adapter](libraries/microsoft-agents-a365-tooling-extensions-agentframework/README.md) for v3; replacing the package name alone does not migrate a Semantic Kernel application.
 - **Runtime observability helpers are removed.** `get_observability_authentication_scope()`, `PROD_OBSERVABILITY_SCOPE`, and `PROD_OBSERVABILITY_CLUSTER_CATEGORY` are no longer in `microsoft-agents-a365-runtime`. See the [Runtime CHANGELOG](libraries/microsoft-agents-a365-runtime/CHANGELOG.md).
 - **Pass the session when sending Agent Framework chat history.** `send_chat_history_from_store` requires the keyword argument `session=` on `main`. The `3.0.0.dev5` prerelease predates this change. See the [Agent Framework CHANGELOG](libraries/microsoft-agents-a365-tooling-extensions-agentframework/CHANGELOG.md).
-- **Add MCP tool servers on each turn.** In the OpenAI, Google ADK, and Semantic Kernel tooling extensions, every `add_tool_servers_to_agent` call replaces or refreshes the MCP servers that an earlier call added, because each server carries the current caller's token. Create a new `McpToolRegistrationService` for each turn, call `add_tool_servers_to_agent` on every turn, and call the service's cleanup method (`cleanup_all_servers()`, `cleanup()`, or `cleanup_connections()`) in a `finally` block. See the [OpenAI](libraries/microsoft-agents-a365-tooling-extensions-openai/README.md), [Google ADK](libraries/microsoft-agents-a365-tooling-extensions-googleadk/README.md), and [Semantic Kernel](libraries/microsoft-agents-a365-tooling-extensions-semantickernel/README.md) READMEs.
+- **Register MCP servers for each turn.** The [OpenAI](libraries/microsoft-agents-a365-tooling-extensions-openai/README.md) and [Google ADK](libraries/microsoft-agents-a365-tooling-extensions-googleadk/README.md) adapters attach the current caller's token to MCP connections. Create a new `McpToolRegistrationService` for each turn, call `add_tool_servers_to_agent`, and close the turn's connections in `finally` with `cleanup_all_servers()` (OpenAI) or `cleanup()` (Google ADK).
 
 Each package's `CHANGELOG.md` lists its changes.
 
@@ -110,7 +111,7 @@ Each package's `CHANGELOG.md` lists its changes.
 - **libraries/microsoft-agents-a365-tooling-extensions-azureaifoundry**: Azure AI Foundry tooling extensions
 - **libraries/microsoft-agents-a365-tooling-extensions-googleadk**: Google ADK tooling extensions
 - **libraries/microsoft-agents-a365-tooling-extensions-openai**: OpenAI tooling extensions
-- **libraries/microsoft-agents-a365-tooling-extensions-semantickernel**: Semantic Kernel tooling extensions
+
 - For sample applications, see the [Microsoft Agent 365 SDK Samples repository](https://github.com/microsoft/Agent365-Samples/tree/main/python)
 - **tests/**: Unit, package metadata, and release-artifact tests
 

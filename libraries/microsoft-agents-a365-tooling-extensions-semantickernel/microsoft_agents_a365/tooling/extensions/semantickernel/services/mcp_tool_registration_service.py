@@ -342,11 +342,7 @@ class McpToolRegistrationService:
     Provides services related to tools in the Semantic Kernel.
 
     This service handles registration and management of MCP (Model Context Protocol)
-    tool servers with Semantic Kernel agents. Create a new service for each turn: call
-    :meth:`microsoft_agents_a365.tooling.extensions.semantickernel.services.mcp_tool_registration_service.McpToolRegistrationService.add_tool_servers_to_agent`
-    to add that turn's MCP plugins to the turn's kernel, and call
-    :meth:`microsoft_agents_a365.tooling.extensions.semantickernel.services.mcp_tool_registration_service.McpToolRegistrationService.cleanup_connections`
-    in a ``finally`` block when the turn ends.
+    tool servers with Semantic Kernel agents.
     """
 
     _orchestrator_name: str = "SemanticKernel"
@@ -429,51 +425,27 @@ class McpToolRegistrationService:
         plugins or their functions are copied into, doesn't keep them open, so don't keep using
         such a copy after the kernel itself is gone.
 
-        Args:
-            kernel: The :class:`semantic_kernel.kernel.Kernel` instance to which the tools will
-                be added. Give each turn its own kernel.
-            auth: :class:`microsoft_agents.hosting.core.app.oauth.authorization.Authorization`
-                used to exchange the caller's token for MCP platform access and for each
-                server's audience.
-            auth_handler_name: Name of the authorization handler.
-            context: :class:`microsoft_agents.hosting.core.turn_context.TurnContext` for the
-                current turn.
-            auth_token: Optional token for MCP server discovery. If it's not provided outside
-                a development environment, it's obtained by exchanging a token through
-                ``auth``.
-
-        Raises:
-            ValueError: If kernel is None or required parameters are invalid.
-            Exception: If token exchange or MCP server discovery fails. A server that fails to
-                connect or can't be added to the kernel is logged and skipped.
-
         Example:
             .. code-block:: python
 
-                from microsoft_agents_a365.tooling.extensions.semantickernel import (
-                    McpToolRegistrationService,
-                )
-                from semantic_kernel.connectors.ai import FunctionChoiceBehavior
-                from semantic_kernel.connectors.ai.chat_completion_client_base import (
-                    ChatCompletionClientBase,
-                )
-                from semantic_kernel.contents import ChatHistory
-
-                # Create a new service and kernel for each turn.
                 service = McpToolRegistrationService()
                 kernel = base_kernel.clone()
                 try:
-                    await service.add_tool_servers_to_agent(
-                        kernel, auth, "agentic", turn_context
-                    )
-                    chat = kernel.get_service(type=ChatCompletionClientBase)
-                    settings = kernel.get_prompt_execution_settings_from_service_id(chat.service_id)
-                    settings.function_choice_behavior = FunctionChoiceBehavior.Auto()
-                    history = ChatHistory()
-                    history.add_user_message(user_message)
-                    result = await chat.get_chat_message_content(history, settings, kernel=kernel)
+                    await service.add_tool_servers_to_agent(kernel, auth, "agentic", turn_context)
+                    result = await kernel.invoke_prompt(user_message)
                 finally:
                     await service.cleanup_connections()
+
+        Args:
+            kernel: The Semantic Kernel instance to which the tools will be added.
+            auth: Authorization handler for token exchange.
+            auth_handler_name: Name of the authorization handler.
+            context: Turn context for the current operation.
+            auth_token: Authentication token to access the MCP servers.
+
+        Raises:
+            ValueError: If kernel is None or required parameters are invalid.
+            Exception: If there's an error connecting to or configuring MCP servers.
         """
         # Remove plugins added by an earlier call before anything here can fail. They carry the
         # headers of the turn that created them.
@@ -663,26 +635,19 @@ class McpToolRegistrationService:
         """
         Send Semantic Kernel chat history to the MCP platform.
 
-        This method extracts messages from a Semantic Kernel
-        :class:`semantic_kernel.contents.chat_history.ChatHistory` object, converts them to
-        :class:`microsoft_agents_a365.tooling.models.chat_history_message.ChatHistoryMessage`
-        format, and sends them to the MCP platform for real-time threat protection.
+        This method extracts messages from a Semantic Kernel ChatHistory object,
+        converts them to ChatHistoryMessage format, and sends them to the MCP
+        platform for real-time threat protection.
 
         Args:
-            turn_context: :class:`microsoft_agents.hosting.core.turn_context.TurnContext` from
-                the Agents SDK containing conversation info.
-            chat_history: Semantic Kernel
-                :class:`semantic_kernel.contents.chat_history.ChatHistory` object containing
-                messages.
+            turn_context: TurnContext from the Agents SDK containing conversation info.
+            chat_history: Semantic Kernel ChatHistory object containing messages.
             limit: Optional maximum number of messages to send. If specified,
-                sends the most recent N messages. If None, sends all messages.
-            options: Optional
-                :class:`microsoft_agents_a365.tooling.models.tool_options.ToolOptions` for the
-                request.
+                   sends the most recent N messages. If None, sends all messages.
+            options: Optional configuration for the request.
 
         Returns:
-            microsoft_agents_a365.runtime.operation_result.OperationResult: The result of the
-            operation, indicating success or failure.
+            OperationResult indicating success or failure.
 
         Raises:
             ValueError: If turn_context or chat_history is None.
@@ -692,7 +657,7 @@ class McpToolRegistrationService:
 
                 from semantic_kernel.contents import ChatHistory
                 from microsoft_agents_a365.tooling.extensions.semantickernel import (
-                    McpToolRegistrationService,
+                    McpToolRegistrationService
                 )
 
                 service = McpToolRegistrationService()
@@ -700,7 +665,9 @@ class McpToolRegistrationService:
                 chat_history.add_user_message("Hello!")
                 chat_history.add_assistant_message("Hi there!")
 
-                result = await service.send_chat_history(turn_context, chat_history, limit=50)
+                result = await service.send_chat_history(
+                    turn_context, chat_history, limit=50
+                )
                 if result.succeeded:
                     print("Chat history sent successfully")
         """
@@ -742,25 +709,17 @@ class McpToolRegistrationService:
         """
         Send Semantic Kernel chat history messages to the MCP platform.
 
-        This method accepts a sequence of Semantic Kernel
-        :class:`semantic_kernel.contents.chat_message_content.ChatMessageContent` objects,
-        converts them to
-        :class:`microsoft_agents_a365.tooling.models.chat_history_message.ChatHistoryMessage`
-        format, and sends them to the MCP platform for real-time threat protection.
+        This method accepts a sequence of Semantic Kernel ChatMessageContent objects,
+        converts them to ChatHistoryMessage format, and sends them to the MCP
+        platform for real-time threat protection.
 
         Args:
-            turn_context: :class:`microsoft_agents.hosting.core.turn_context.TurnContext` from
-                the Agents SDK containing conversation info.
-            messages: Sequence of Semantic Kernel
-                :class:`semantic_kernel.contents.chat_message_content.ChatMessageContent`
-                objects to send.
-            options: Optional
-                :class:`microsoft_agents_a365.tooling.models.tool_options.ToolOptions` for the
-                request.
+            turn_context: TurnContext from the Agents SDK containing conversation info.
+            messages: Sequence of Semantic Kernel ChatMessageContent objects to send.
+            options: Optional configuration for the request.
 
         Returns:
-            microsoft_agents_a365.runtime.operation_result.OperationResult: The result of the
-            operation, indicating success or failure.
+            OperationResult indicating success or failure.
 
         Raises:
             ValueError: If turn_context or messages is None.
@@ -768,9 +727,9 @@ class McpToolRegistrationService:
         Example:
             .. code-block:: python
 
-                from semantic_kernel.contents import AuthorRole, ChatMessageContent
+                from semantic_kernel.contents import ChatMessageContent, AuthorRole
                 from microsoft_agents_a365.tooling.extensions.semantickernel import (
-                    McpToolRegistrationService,
+                    McpToolRegistrationService
                 )
 
                 service = McpToolRegistrationService()
@@ -779,7 +738,9 @@ class McpToolRegistrationService:
                     ChatMessageContent(role=AuthorRole.ASSISTANT, content="Hi there!"),
                 ]
 
-                result = await service.send_chat_history_messages(turn_context, messages)
+                result = await service.send_chat_history_messages(
+                    turn_context, messages
+                )
                 if result.succeeded:
                     print("Chat history sent successfully")
         """
@@ -1019,12 +980,10 @@ class McpToolRegistrationService:
     async def cleanup_connections(self) -> None:
         """Close the MCP plugins this service connected.
 
-        Also waits up to 30 seconds for the plugins that later calls replaced to finish
-        closing, and logs a warning for any that don't. Use one service per turn and
-        call this in a ``finally`` block when the turn ends: it also closes plugins that other
-        turns using the same service are still working with. Errors while closing a plugin are
-        logged instead of raised. Plugins that aren't closed this way are closed once the
-        kernel they were added to is gone.
+        Also waits for the plugins that later calls replaced to finish closing. Use one service
+        per turn and call this in a ``finally`` block when the turn ends: it also closes
+        plugins that other turns using the same service are still working with. Plugins that
+        are not closed this way are closed once the kernel they were added to is gone.
         """
         plugins, self._connected_plugins = self._connected_plugins, []
         self._logger.info(f"Cleaning up {len(plugins)} MCP plugin connections")

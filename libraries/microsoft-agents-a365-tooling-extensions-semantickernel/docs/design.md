@@ -4,44 +4,45 @@ This document describes the architecture and design of the `microsoft-agents-a36
 
 ## Overview
 
-This extension adds the MCP tool servers discovered for an agent to a Semantic Kernel `Kernel` as
-`MCPStreamableHttpPlugin` plugins, and sends Semantic Kernel chat history to the MCP platform for
-real-time threat protection.
+This extension adapts MCP tool server configurations to Semantic Kernel plugins, enabling Semantic Kernel-based agents to use MCP tools.
 
 ## Key Components
 
 ### McpToolRegistrationService
 
-The main service for adding MCP tool servers to a Semantic Kernel kernel as plugins.
+The main service for registering MCP tools as Semantic Kernel plugins.
 
 ```python
 from microsoft_agents_a365.tooling.extensions.semantickernel import McpToolRegistrationService
 
 service = McpToolRegistrationService()
 
-# Adds one MCP plugin per discovered server to the kernel (modified in place)
-await service.add_tool_servers_to_agent(
+# Get MCP tools as Semantic Kernel plugins
+plugins = await service.get_plugins(
     kernel=kernel,
-    auth=auth,
-    auth_handler_name="agentic",
-    context=turn_context,
+    agent_id=agent_id,
+    auth_token=auth_token,
 )
+
+# Add plugins to kernel
+for plugin in plugins:
+    kernel.add_plugin(plugin)
 ```
 
 ### Integration Flow
 
 ```
-McpToolServerConfigurationService.list_tool_servers()
+McpToolServerConfigurationService
        │
        ▼
-List MCPServerConfig objects (with per-server Authorization headers)
+List MCPServerConfig objects
        │
        ▼
-McpToolRegistrationService.add_tool_servers_to_agent()
+McpToolRegistrationService.get_plugins()
        │
-       ├── Remove and close MCP plugins added by an earlier call
-       ├── Connect an MCPStreamableHttpPlugin for each server
-       └── kernel.add_plugin(plugin, server_name)
+       ├── Discover available tools from MCP servers
+       ├── Convert to Semantic Kernel plugin format
+       └── Return plugin objects
        │
        ▼
 Semantic Kernel with MCP plugins
@@ -79,9 +80,15 @@ name isn't a valid plugin name, is closed too.
 
 ### Per-turn usage
 
-The [per-turn example](../README.md) clones the kernel, registers the tools, and enables
-automatic function choice on its chat service. It passes user input as a `ChatHistory`
-user message, not as a prompt template, and closes the turn's plugins in `finally`.
+```python
+service = McpToolRegistrationService()
+kernel = base_kernel.clone()
+try:
+    await service.add_tool_servers_to_agent(kernel, auth, "agentic", turn_context)
+    result = await kernel.invoke_prompt(user_message)
+finally:
+    await service.cleanup_connections()
+```
 
 One kernel, or `Kernel.clone()` copies of a kernel that the service added plugins to, must not be
 shared by turns that run at the same time: each call replaces those plugins and closes the ones it

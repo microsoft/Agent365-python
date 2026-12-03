@@ -1,7 +1,7 @@
 # Microsoft Agent 365 SDK for Python - Architecture and Design
 
-This uv workspace contains **eight distributions** for Notifications, Runtime,
-Tooling, and five framework-specific Tooling adapters. It extends the
+This uv workspace contains **seven distributions** for Notifications, Runtime,
+Tooling, and four framework-specific Tooling adapters. It extends the
 [Microsoft 365 Agents SDK](https://github.com/microsoft/Agents-for-python) for
 Microsoft 365, Teams, Copilot Studio, and Webchat applications.
 
@@ -21,7 +21,6 @@ libraries/
   microsoft-agents-a365-tooling-extensions-azureaifoundry/
   microsoft-agents-a365-tooling-extensions-googleadk/
   microsoft-agents-a365-tooling-extensions-openai/
-  microsoft-agents-a365-tooling-extensions-semantickernel/
 tests/
   runtime/
   tooling/
@@ -80,18 +79,13 @@ notification delivery behavior.
 | `tooling-extensions-azureaifoundry` | Azure AI Foundry | [Azure AI Foundry](../libraries/microsoft-agents-a365-tooling-extensions-azureaifoundry/docs/design.md) |
 | `tooling-extensions-googleadk` | Google ADK | [Google ADK](../libraries/microsoft-agents-a365-tooling-extensions-googleadk/docs/design.md) |
 | `tooling-extensions-openai` | OpenAI Agents | [OpenAI](../libraries/microsoft-agents-a365-tooling-extensions-openai/docs/design.md) |
-| `tooling-extensions-semantickernel` | Semantic Kernel | [Semantic Kernel](../libraries/microsoft-agents-a365-tooling-extensions-semantickernel/docs/design.md) |
 
 All distribution suffixes above are prefixed with `microsoft-agents-a365-`.
 Adapters translate discovered MCP tools to their framework's supported APIs.
-Each MCP server carries the current caller's token, so the Agent Framework,
-Google ADK, OpenAI, and Semantic Kernel adapters are used per turn: create a new
-`McpToolRegistrationService` for each turn, call `add_tool_servers_to_agent` on
-every turn, and call the adapter's cleanup method (`cleanup()`,
-`cleanup_all_servers()`, or `cleanup_connections()`) in a `finally` block. The
-Google ADK, OpenAI, and Semantic Kernel adapters also replace or refresh the MCP
-servers that an earlier call added. The Azure AI Foundry adapter instead updates
-the hosted agent definition and holds no MCP connections.
+The [OpenAI](../libraries/microsoft-agents-a365-tooling-extensions-openai/README.md)
+and [Google ADK](../libraries/microsoft-agents-a365-tooling-extensions-googleadk/README.md)
+adapters manage MCP connections for one turn at a time. Create a service for each
+turn and close its connections in `finally` so a later caller cannot reuse them.
 For example, the OpenAI `McpToolRegistrationService` exposes `send_chat_history`
 for a framework session and `send_chat_history_messages` for explicit messages;
 these convert framework messages to the core chat-history format and delegate to

@@ -15,12 +15,6 @@ pip install microsoft-agents-a365-tooling-extensions-azureaifoundry
 
 For usage examples and detailed documentation, see the [Tooling documentation](https://learn.microsoft.com/microsoft-agent-365/developer/tooling?tabs=python) on Microsoft Learn.
 
-### MCP registration and run credentials (3.0 API)
-
-`add_tool_servers_to_agent` calls `project_client.agents.update_agent()` with the Agent 365 identity (an empty ID in development), not a separately supplied Foundry agent ID. The call replaces the tool list rather than appending to it; if discovery returns no tools it can clear existing tools. Don't use it on an agent whose other tools must be preserved.
-
-Updating an agent does **not** authenticate a run. In Foundry classic, pass the caller's MCP headers in `tool_resources` when creating each run for the intended Foundry agent. The adapter does not create that run or return its resources. See [Connect an MCP server to Foundry Agent Service](https://learn.microsoft.com/azure/foundry-classic/agents/how-to/tools-classic/model-context-protocol#how-it-works). Foundry hosts the MCP connections; the adapter has no cleanup method.
-
 ## Support
 
 For how to get help and this project's support policy, see [SUPPORT.md](https://github.com/microsoft/Agent365-python/blob/main/SUPPORT.md). For issues, questions, or feedback:
