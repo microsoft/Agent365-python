@@ -22,21 +22,23 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PACKAGE_PREFIX = "microsoft-agents-a365-"
 SECURITY_FLOORS = {
     "anyio": "4.14.2",
+    "azure-ai-projects": "2.11.0",
     "mcp": "1.28.1",
-    "pyasn1": "0.6.4",
+    "opentelemetry-api": "1.45.2",
+    "pyasn1": "0.6.5",
     "pyjwt": "2.14.0",
     "python-multipart": "0.0.30",
 }
-MCP_REQUIREMENTS = {"mcp", "anyio", "python-multipart", "pyjwt"}
+HOSTING_REQUIREMENTS = {"pyjwt", "opentelemetry-api"}
+MCP_REQUIREMENTS = HOSTING_REQUIREMENTS | {"mcp", "anyio", "python-multipart"}
 EXPECTED_REQUIREMENTS = {
-    "notifications": {"pyjwt"},
+    "notifications": HOSTING_REQUIREMENTS,
     "runtime": {"pyjwt"},
-    "tooling": {"pyjwt"},
-    "tooling-extensions-agentframework": MCP_REQUIREMENTS | {"pyasn1"},
-    "tooling-extensions-azureaifoundry": {"pyjwt"},
+    "tooling": HOSTING_REQUIREMENTS,
+    "tooling-extensions-agentframework": MCP_REQUIREMENTS,
+    "tooling-extensions-azureaifoundry": HOSTING_REQUIREMENTS | {"azure-ai-projects"},
     "tooling-extensions-googleadk": MCP_REQUIREMENTS | {"pyasn1"},
     "tooling-extensions-openai": MCP_REQUIREMENTS,
-    "tooling-extensions-semantickernel": MCP_REQUIREMENTS,
 }
 
 
@@ -136,18 +138,30 @@ def test_tooling_publishes_required_runtime_dependency(
     assert str(requirements[0].specifier) == "==0.0.0"
 
 
-def test_agentframework_wheel_excludes_search_placeholder(
+def test_agentframework_wheel_installs_only_its_framework_components(
     published_requirements: dict[str, list[Requirement]],
 ) -> None:
-    # Without a published constraint, installs outside the workspace can select a
-    # wheel that replaces agent_framework/__init__.py with an empty file.
-    requirements = published_requirements[PACKAGE_PREFIX + "tooling-extensions-agentframework"]
-    assert any(
-        canonicalize_name(requirement.name) == "agent-framework-azure-ai-search"
-        and requirement.marker is None
-        and not requirement.specifier.contains("0.0.0a1", prereleases=True)
-        for requirement in requirements
+    requirements = list(
+        _runtime_requirements(
+            PACKAGE_PREFIX + "tooling-extensions-agentframework", published_requirements
+        )
     )
+    # The [all] bundle pulled in Mem0, Foundry and the broken Azure AI Search placeholder.
+    framework = {r.name: r for r in requirements if r.name.startswith("agent-framework")}
+    assert framework.keys() == {"agent-framework-core", "agent-framework-openai"}
+    assert not any(r.extras for r in framework.values())
+    assert Version("1.23") not in framework["agent-framework-core"].specifier
+    assert all(Version("2") not in r.specifier for r in requirements if r.name == "mcp")
+
+
+def test_google_adk_wheel_requests_mcp(
+    published_requirements: dict[str, list[Requirement]],
+) -> None:
+    requirements = published_requirements[PACKAGE_PREFIX + "tooling-extensions-googleadk"]
+    (adk,) = [r for r in requirements if r.name == "google-adk" and r.marker is None]
+    assert adk.extras == {"mcp"}
+    assert Version("2.15.1") in adk.specifier
+    assert Version("1.39.1") not in adk.specifier
 
 
 def _runtime_requirements(

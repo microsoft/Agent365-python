@@ -2,8 +2,9 @@
 
 ## Package and Release Scope
 
-This repository contains eight packages for Notifications, Runtime, Tooling, and
-five Tooling framework adapters. Observability is retired here; do not reintroduce
+This repository contains seven packages for Notifications, Runtime, Tooling, and
+four Tooling framework adapters. The [Python Semantic Kernel connector](../docs/semantic-kernel-migration.md)
+is retired from v3. Observability is retired here; do not reintroduce
 its packages, imports, tests, or dependency edges. Follow the
 [migration guide](../docs/observability-migration.md) for `microsoft-opentelemetry`.
 Preserve historical changelogs. Build into a fresh directory and run

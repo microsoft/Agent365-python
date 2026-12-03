@@ -9,7 +9,6 @@ members = [
     "libraries/microsoft-agents-a365-tooling",
     "libraries/microsoft-agents-a365-tooling-extensions-azureaifoundry",
     "libraries/microsoft-agents-a365-tooling-extensions-openai",
-    "libraries/microsoft-agents-a365-tooling-extensions-semantickernel",
     "libraries/microsoft-agents-a365-tooling-extensions-agentframework",
     "libraries/microsoft-agents-a365-tooling-extensions-googleadk",
 ]
@@ -27,7 +26,6 @@ microsoft-agents-a365-tooling-extensions-agentframework = { workspace = true }
 microsoft-agents-a365-tooling-extensions-azureaifoundry = { workspace = true }
 microsoft-agents-a365-tooling-extensions-googleadk = { workspace = true }
 microsoft-agents-a365-tooling-extensions-openai = { workspace = true }
-microsoft-agents-a365-tooling-extensions-semantickernel = { workspace = true }
 
 # Development dependencies for the entire workspace
 [tool.uv]
@@ -44,17 +42,8 @@ dev-dependencies = [
     "twine",
     "python-dotenv",
     "openai",
-    "agent-framework",
     "azure-identity",
     "openai-agents",
-]
-
-# azure-ai-projects is capped at <2.0.0 because:
-# 1. semantic-kernel>=1.39.3 requires azure-ai-projects~=1.0.0b12 (<2.0.0)
-# 2. tooling-extensions-azureaifoundry uses the 1.x Agents API (project_client.agents.update_agent)
-#    which was removed in azure-ai-projects 2.x
-override-dependencies = [
-    "azure-ai-projects>=1.0.0b12,<2.0.0",
 ]
 
 # Centralized version constraints for all external dependencies
@@ -63,32 +52,23 @@ override-dependencies = [
 # Security-critical transitive dependencies must also be declared by affected libraries
 # so the build backend includes their minimum versions in published wheel metadata.
 constraint-dependencies = [
-    # --- OpenTelemetry (transitive dependencies of retained AI frameworks) ---
-    "opentelemetry-api >= 1.36.0",
+    # --- OpenTelemetry (transitive dependencies of hosting and AI frameworks) ---
+    "opentelemetry-api >= 1.45.2",
     "opentelemetry-sdk >= 1.36.0",
 
     # --- Azure Services ---
-    "azure-ai-agents >= 1.0.0b251001",
-    "azure-ai-projects>=1.0.0b12,<2.0.0",
+    "azure-ai-projects >= 2.11.0,<3",
     "azure-identity >= 1.12.0",
 
     # --- AI Frameworks ---
-    "agent-framework >= 1.0.0",
-    # The 0.0.0a1 placeholder overwrites agent-framework-core's __init__.py.
-    "agent-framework-azure-ai-search >= 1.0.0b251204",
-    "agent-framework-core >= 1.0.0",
-    "mcp >= 1.28.1",
+    # Core 1.23 switches its MCP tool implementation to MCP 2.x.
+    "agent-framework-core >= 1.11,<1.23",
+    "agent-framework-openai >= 1.0.1,<2",
+    "mcp >= 1.28.1,<2",
     "openai-agents >= 0.2.6",
-    "semantic-kernel >= 1.39.3",
-    # google-adk >=1.28.1,<2.0.0 - security remediation. Fixes CVE-2026-4810
-    # (code injection and missing authentication allowing unauthenticated
-    # remote code execution). Pinned within the 1.x line to avoid the
-    # breaking 2.x major; remove the upper bound once the 2.x migration is
-    # planned and verified separately. Note: `<2.0.0` (no explicit
-    # pre-release bound) already excludes 2.0.0 pre-releases like `2.0.0a2`
-    # under the resolver's default pre-release exclusion behavior; no `a0`
-    # suffix is needed unless prereleases are explicitly allowed elsewhere.
-    "google-adk >= 1.28.1,<2.0.0",
+    "openai >= 3.0.0",
+    # ADK 1.x caps OpenTelemetry below the patched API. In 2.x, MCP is an extra.
+    "google-adk >= 2.15.1,<3",
 
     # --- Microsoft Agents SDK ---
     "microsoft-agents-activity >= 0.4.0",
@@ -99,7 +79,7 @@ constraint-dependencies = [
     "anyio >= 4.14.2",
     "asyncio-throttle >= 1.0.0",
     "httpx >= 0.27.0",
-    "pyasn1 >= 0.6.4",
+    "pyasn1 >= 0.6.5",
     "pydantic >= 2.0.0",
     "PyJWT >= 2.14.0",
     "python-multipart >= 0.0.30",
@@ -112,7 +92,6 @@ constraint-dependencies = [
     # --- Development & Testing ---
     "black >= 23.0.0",
     "mypy >= 1.0.0",
-    "openai >= 2.0.0",
     "pytest >= 7.0.0",
     "pytest-asyncio >= 0.21.0",
     "pytest-cov>=7.0.0",

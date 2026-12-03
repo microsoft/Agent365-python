@@ -4,6 +4,11 @@ All notable changes to this package will be documented in this file.
 
 ## [Unreleased]
 
+### Migration
+
+- Agent Framework is the migration target for the retired Agent 365 Python
+  Semantic Kernel connector. See the [v3 migration guide](../../docs/semantic-kernel-migration.md).
+
 ### Breaking Changes
 
 - `McpToolRegistrationService.send_chat_history_from_store` now requires a
@@ -15,6 +20,9 @@ All notable changes to this package will be documented in this file.
 
 ### Fixed
 
+- Install only the Agent Framework core and OpenAI provider used by the adapter.
+  The all-providers bundle previously installed unrelated dependencies including
+  Mem0 and a Foundry provider that required a different Azure Projects SDK.
 - Prevent a transitive Azure AI Search placeholder wheel from overwriting the
   Agent Framework package and causing `ImportError` for `AgentSession` and other exports.
 - `send_chat_history_from_store` no longer raises `TypeError`. It called

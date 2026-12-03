@@ -92,7 +92,6 @@
 | Agent Framework | ❌ Missing |
 | Azure AI Foundry | ❌ Missing |
 | OpenAI | ❌ Missing |
-| Semantic Kernel | ❌ Missing |
 
 ---
 

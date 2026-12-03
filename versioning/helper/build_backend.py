@@ -27,7 +27,7 @@ import sys
 from pathlib import Path
 
 import tomlkit
-from setup_utils import _parse_root_constraints
+from setup_utils import _parse_root_constraints, _with_extras
 from setuptools.build_meta import (
     build_editable,
     build_sdist,
@@ -79,11 +79,13 @@ def _apply_constraints_to_list(
         try:
             req = Requirement(stripped)
             name = req.name
+            extras = req.extras
             has_specifier = bool(req.specifier)
             marker_suffix = f" ; {req.marker}" if req.marker else ""
         except Exception:
             # Fallback: split off markers manually
             base, sep, marker_rest = stripped.partition(";")
+            extras = set()
             name = base.strip()
             has_specifier = False
             marker_suffix = f";{marker_rest}" if sep else ""
@@ -100,7 +102,8 @@ def _apply_constraints_to_list(
             # Apply root constraint for external deps
             normalized = name.lower().replace("_", "-")
             if normalized in root_constraints:
-                deps[i] = f"{root_constraints[normalized]}{marker_suffix}"
+                constraint = _with_extras(root_constraints[normalized], extras)
+                deps[i] = f"{constraint}{marker_suffix}"
                 changed = True
             else:
                 print(

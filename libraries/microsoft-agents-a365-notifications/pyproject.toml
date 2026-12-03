@@ -31,8 +31,9 @@ dependencies = [
     "microsoft-agents-activity",
     "microsoft-agents-hosting-core",
     "pydantic",
-    # Publish the security floor for the hosting SDK's transitive dependency.
+    # Publish the hosting SDK's security floors, including for newer consumer resolutions.
     "PyJWT",
+    "opentelemetry-api",
 ]
 
 [project.urls]

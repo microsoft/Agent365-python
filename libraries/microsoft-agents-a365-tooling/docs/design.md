@@ -325,9 +325,9 @@ The tooling package is extended by framework-specific packages:
 
 | Extension Package | Purpose |
 |-------------------|---------|
-| `tooling-extensions-agentframework` | Microsoft Agents SDK integration |
+| `tooling-extensions-agentframework` | Microsoft Agent Framework integration |
 | `tooling-extensions-azureaifoundry` | Azure AI Foundry integration |
+| `tooling-extensions-googleadk` | Google ADK integration |
 | `tooling-extensions-openai` | OpenAI function calling integration |
-| `tooling-extensions-semantickernel` | Semantic Kernel plugin integration |
 
 These extensions adapt the `MCPServerConfig` objects to framework-specific tool definitions.

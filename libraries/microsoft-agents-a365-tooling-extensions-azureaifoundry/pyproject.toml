@@ -26,7 +26,8 @@ license = {text = "MIT"}
 dependencies = [
     "microsoft-agents-a365-tooling",
     "azure-ai-projects",
-    "azure-ai-agents",
+    "aiohttp",
+    "openai",
     "azure-identity",
 ]
 
