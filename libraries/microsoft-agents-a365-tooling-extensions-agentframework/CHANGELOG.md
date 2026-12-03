@@ -15,6 +15,8 @@ All notable changes to this package will be documented in this file.
 
 ### Fixed
 
+- Prevent a transitive Azure AI Search placeholder wheel from overwriting the
+  Agent Framework package and causing `ImportError` for `AgentSession` and other exports.
 - `send_chat_history_from_store` no longer raises `TypeError`. It called
   `HistoryProvider.get_messages()` without the required `session_id`, so every call
   failed.

@@ -74,6 +74,8 @@ constraint-dependencies = [
 
     # --- AI Frameworks ---
     "agent-framework >= 1.0.0",
+    # The 0.0.0a1 placeholder overwrites agent-framework-core's __init__.py.
+    "agent-framework-azure-ai-search >= 1.0.0b251204",
     "agent-framework-core >= 1.0.0",
     "mcp >= 1.28.1",
     "openai-agents >= 0.2.6",
