@@ -625,12 +625,12 @@ class TestConnectionTaskWatch:
                 MCPStreamableHttpPlugin, "get_mcp_client", lambda self: in_memory_transport()
             ),
             patch.object(ClientSession, "initialize", rejected),
-            pytest.raises(ConnectionError, match="denied"),
+            pytest.raises(ConnectionError, match="denied") as failure,
         ):
             # Without the connection task, connect() never returns here.
             await asyncio.wait_for(sk_service._connect_plugin(plugin), timeout=5)
 
-        assert isinstance(plugin._current_task, asyncio.Task)
+        assert failure.value.__cause__ is not None
 
     @pytest.mark.asyncio
     @pytest.mark.unit

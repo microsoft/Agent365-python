@@ -15,6 +15,9 @@ All notable changes to this package will be documented in this file.
 
 ### Fixed
 
+- Install only the Agent Framework core and OpenAI provider used by the adapter.
+  The all-providers bundle previously installed unrelated dependencies including
+  Mem0 and a Foundry provider that required a different Azure Projects SDK.
 - Prevent a transitive Azure AI Search placeholder wheel from overwriting the
   Agent Framework package and causing `ImportError` for `AgentSession` and other exports.
 - `send_chat_history_from_store` no longer raises `TypeError`. It called

@@ -11,6 +11,11 @@ Google ADK (Agent Development Kit) specific tools and services for AI agent deve
 pip install microsoft-agents-a365-tooling-extensions-googleadk
 ```
 
+This installs Google ADK 2.15.1 or later in the 2.x series with its MCP extra.
+If your app pins Google ADK 1.x, migrate it to 2.x before upgrading this
+adapter. Other optional Google integrations used by your app must be installed
+separately. The Agent 365 tool registration and cleanup methods are unchanged.
+
 ## Usage
 
 For usage examples and detailed documentation, see the [Tooling documentation](https://learn.microsoft.com/microsoft-agent-365/developer/tooling?tabs=python) on Microsoft Learn.

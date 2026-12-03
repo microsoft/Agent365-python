@@ -4,6 +4,17 @@ All notable changes to this package will be documented in this file.
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- The adapter now requires `google-adk[mcp] >= 2.15.1,<3`; Google ADK 1.x
+  cannot use the patched OpenTelemetry API. MCP registration and cleanup
+  still use the same Agent 365 methods.
+
+### Security
+
+- Require `pyasn1 >= 0.6.5` and `opentelemetry-api >= 1.45.2` in the published
+  adapter as well as in the workspace.
+
 ### Fixed
 
 - `McpToolRegistrationService.add_tool_servers_to_agent` now removes the MCP toolsets that an

@@ -25,6 +25,7 @@ from typing import List, Optional, Sequence
 from semantic_kernel import kernel as sk
 from semantic_kernel.connectors.mcp import MCPStreamableHttpPlugin
 from semantic_kernel.contents import AuthorRole, ChatHistory, ChatMessageContent
+from semantic_kernel.exceptions.kernel_exceptions import KernelPluginInvalidConfigurationError
 from semantic_kernel.functions import KernelPlugin
 
 # Local imports
@@ -325,7 +326,11 @@ async def _connect_plugin(plugin: MCPStreamableHttpPlugin) -> None:
         closing_task.add_done_callback(_closing_tasks.discard)
         raise
     if connect_task.done():
-        connect_task.result()
+        try:
+            connect_task.result()
+        except KernelPluginInvalidConfigurationError as exc:
+            # Newer kernels propagate the background connection failure from connect() itself.
+            raise ConnectionError(f"Failed to connect to MCP server '{plugin.name}'") from exc
         if not isinstance(connection_task, asyncio.Future) or not connection_task.done():
             return
         # connect() returned, but the background task had already ended: nothing is connected.
