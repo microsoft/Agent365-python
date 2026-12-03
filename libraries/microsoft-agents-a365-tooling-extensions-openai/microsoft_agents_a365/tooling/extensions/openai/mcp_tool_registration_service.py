@@ -251,7 +251,14 @@ def _forget_server(server: MCPServer) -> None:
 
 
 class McpToolRegistrationService:
-    """Service for managing MCP tools and servers for an agent"""
+    """Adds MCP tool servers to OpenAI Agents SDK agents and sends chat history to MCP.
+
+    Create a new service for each turn. Call
+    :meth:`microsoft_agents_a365.tooling.extensions.openai.mcp_tool_registration_service.McpToolRegistrationService.add_tool_servers_to_agent`
+    to get an agent with that turn's MCP servers, and call
+    :meth:`microsoft_agents_a365.tooling.extensions.openai.mcp_tool_registration_service.McpToolRegistrationService.cleanup_all_servers`
+    in a ``finally`` block when the turn ends.
+    """
 
     _orchestrator_name: str = "OpenAI"
 
@@ -296,7 +303,9 @@ class McpToolRegistrationService:
 
         Build the agent for each turn from a base agent without MCP servers from this method,
         and use the returned agent only for that turn. Use a separate service for each turn and
-        call ``cleanup_all_servers()`` in a ``finally`` block when the turn ends;
+        call
+        :meth:`microsoft_agents_a365.tooling.extensions.openai.mcp_tool_registration_service.McpToolRegistrationService.cleanup_all_servers`
+        in a ``finally`` block when the turn ends;
         ``cleanup_all_servers()`` closes the servers on every agent the service returned, so on
         a shared service it would also end other turns. If ``cleanup_all_servers()`` isn't
         called, each server this method connected is closed once the returned agent and all of
@@ -305,9 +314,33 @@ class McpToolRegistrationService:
         servers into a list of your own, for example with ``agent.clone(mcp_servers=[...])``:
         an agent that holds them that way doesn't keep them open.
 
+        Args:
+            agent: The OpenAI Agents SDK ``Agent`` to add this turn's MCP servers to. Build it
+                from a base agent that doesn't hold servers from this method.
+            auth: :class:`microsoft_agents.hosting.core.app.oauth.authorization.Authorization`
+                used to exchange the caller's token for MCP platform access and for each
+                server's audience.
+            auth_handler_name: Name of the authorization handler.
+            context: :class:`microsoft_agents.hosting.core.turn_context.TurnContext` for the
+                current turn.
+            auth_token: Optional token for MCP server discovery. If it's not provided outside
+                a development environment, it's obtained by exchanging a token through
+                ``auth``.
+
+        Returns:
+            A copy of the agent with this turn's MCP servers, or the agent passed in if it
+            its server list needs no update. This includes an agent with no MCP servers
+            when none are discovered or connected.
+
         Example:
             .. code-block:: python
 
+                from agents import Runner
+                from microsoft_agents_a365.tooling.extensions.openai import (
+                    McpToolRegistrationService,
+                )
+
+                # Create a new service for each turn.
                 service = McpToolRegistrationService()
                 try:
                     agent = await service.add_tool_servers_to_agent(
@@ -316,17 +349,6 @@ class McpToolRegistrationService:
                     result = await Runner.run(agent, user_message)
                 finally:
                     await service.cleanup_all_servers()
-
-        Args:
-            agent: The existing agent to add servers to
-            auth: Authorization handler for token exchange.
-            auth_handler_name: Name of the authorization handler.
-            context: Turn context for the current operation.
-            auth_token: Authentication token to access the MCP servers.
-
-        Returns:
-            Copy of the agent with this turn's MCP servers, or the agent passed in if it already
-            holds exactly this turn's servers in a list that this method returned.
         """
         # Get existing MCP servers from the agent
         existing_mcp_servers = (
@@ -603,9 +625,13 @@ class McpToolRegistrationService:
     async def cleanup_all_servers(self) -> None:
         """Close the MCP servers on every agent this service returned.
 
-        Use one service per turn and call this in a ``finally`` block when the turn ends: it
-        also closes servers that other turns using the same service are still working with.
-        Servers that are not closed this way are closed once no agent holds them any more.
+        This includes servers that a call reused from an earlier call. Use one service per turn
+        and call this in a ``finally`` block when the turn ends: it also closes servers that
+        other turns using the same service are still working with. After it returns, the agents
+        this service returned can no longer call those servers. Errors while closing a server
+        are logged instead of raised, and calling this when the service tracks no open servers
+        has no effect. Servers that aren't closed this way are closed once no agent holds them
+        any more.
         """
         if hasattr(self, "_connected_servers"):
             servers, self._connected_servers = self._connected_servers, []
@@ -629,21 +655,23 @@ class McpToolRegistrationService:
         and sends them to the MCP platform for real-time threat protection.
 
         Args:
-            turn_context: TurnContext from the Agents SDK containing conversation info.
-                          Must have a valid activity with conversation.id, activity.id,
-                          and activity.text.
-            session: OpenAI Session instance to extract messages from. Its async
-                     get_items() method is awaited and must return a list of
-                     TResponseInputItem.
+            turn_context: :class:`microsoft_agents.hosting.core.turn_context.TurnContext` from
+                the Agents SDK containing conversation info. Must have a valid activity with
+                ``conversation.id``, ``activity.id``, and ``activity.text``.
+            session: OpenAI Agents SDK ``Session`` to extract messages from. Its async
+                ``get_items()`` method is awaited and must return a list of
+                ``TResponseInputItem``.
             limit: Optional maximum number of items to retrieve from session.
-                   If None, retrieves all items.
-            options: Optional ToolOptions for customization. If not provided,
-                     uses default options with orchestrator_name="OpenAI".
+                If None, retrieves all items.
+            options: Optional
+                :class:`microsoft_agents_a365.tooling.models.tool_options.ToolOptions` for
+                customization. If not provided, uses default options with
+                ``orchestrator_name="OpenAI"``.
 
         Returns:
-            OperationResult indicating success or failure. On success, returns
-            OperationResult.success(). On failure, returns OperationResult.failed()
-            with error details.
+            microsoft_agents_a365.runtime.operation_result.OperationResult: The result of the
+            operation. On success, returns ``OperationResult.success()``. On failure, returns
+            ``OperationResult.failed()`` with error details.
 
         Raises:
             ValueError: If turn_context is None or session is None.
@@ -653,7 +681,7 @@ class McpToolRegistrationService:
 
                 from agents import Agent, Runner, SQLiteSession
                 from microsoft_agents_a365.tooling.extensions.openai import (
-                    McpToolRegistrationService
+                    McpToolRegistrationService,
                 )
 
                 service = McpToolRegistrationService()
@@ -662,9 +690,7 @@ class McpToolRegistrationService:
 
                 # In your agent handler:
                 await Runner.run(agent, user_message, session=session)
-                op_result = await service.send_chat_history(
-                    turn_context, session
-                )
+                op_result = await service.send_chat_history(turn_context, session)
                 if op_result.succeeded:
                     print("Chat history sent successfully")
         """
@@ -706,24 +732,27 @@ class McpToolRegistrationService:
         """
         Send OpenAI chat history messages to the MCP platform for threat protection.
 
-        This method accepts a list of OpenAI TResponseInputItem messages, converts
-        them to ChatHistoryMessage format, and sends them to the MCP platform.
+        This method accepts a list of OpenAI ``TResponseInputItem`` messages, converts them to
+        :class:`microsoft_agents_a365.tooling.models.chat_history_message.ChatHistoryMessage`
+        format, and sends them to the MCP platform.
 
         Args:
-            turn_context: TurnContext from the Agents SDK containing conversation info.
-                          Must have a valid activity with conversation.id, activity.id,
-                          and activity.text.
-            messages: List of OpenAI TResponseInputItem messages to send. Supports
-                      UserMessage, AssistantMessage, SystemMessage, and other OpenAI
-                      message types. Can be empty - the request will still be sent to
-                      register the user message from turn_context.activity.text.
-            options: Optional ToolOptions for customization. If not provided,
-                     uses default options with orchestrator_name="OpenAI".
+            turn_context: :class:`microsoft_agents.hosting.core.turn_context.TurnContext` from
+                the Agents SDK containing conversation info. Must have a valid activity with
+                ``conversation.id``, ``activity.id``, and ``activity.text``.
+            messages: List of OpenAI ``TResponseInputItem`` messages to send. Supports
+                UserMessage, AssistantMessage, SystemMessage, and other OpenAI message types.
+                Can be empty - the request will still be sent to register the user message
+                from ``turn_context.activity.text``.
+            options: Optional
+                :class:`microsoft_agents_a365.tooling.models.tool_options.ToolOptions` for
+                customization. If not provided, uses default options with
+                ``orchestrator_name="OpenAI"``.
 
         Returns:
-            OperationResult indicating success or failure. On success, returns
-            OperationResult.success(). On failure, returns OperationResult.failed()
-            with error details.
+            microsoft_agents_a365.runtime.operation_result.OperationResult: The result of the
+            operation. On success, returns ``OperationResult.success()``. On failure, returns
+            ``OperationResult.failed()`` with error details.
 
         Raises:
             ValueError: If turn_context is None or messages is None.
@@ -738,7 +767,7 @@ class McpToolRegistrationService:
             .. code-block:: python
 
                 from microsoft_agents_a365.tooling.extensions.openai import (
-                    McpToolRegistrationService
+                    McpToolRegistrationService,
                 )
 
                 service = McpToolRegistrationService()
@@ -747,9 +776,7 @@ class McpToolRegistrationService:
                     {"role": "assistant", "content": "Hi there!"},
                 ]
 
-                result = await service.send_chat_history_messages(
-                    turn_context, messages
-                )
+                result = await service.send_chat_history_messages(turn_context, messages)
                 if result.succeeded:
                     print("Chat history sent successfully")
         """

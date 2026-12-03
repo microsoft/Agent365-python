@@ -44,7 +44,11 @@ class McpToolRegistrationService:
     Provides MCP tool registration services for Agent Framework agents.
 
     This service handles registration and management of MCP (Model Context Protocol)
-    tool servers with Agent Framework agents.
+    tool servers with Agent Framework agents. Create a new service for each turn: call
+    :meth:`microsoft_agents_a365.tooling.extensions.agentframework.services.mcp_tool_registration_service.McpToolRegistrationService.add_tool_servers_to_agent`
+    to create that turn's agent with its MCP tools, and call
+    :meth:`microsoft_agents_a365.tooling.extensions.agentframework.services.mcp_tool_registration_service.McpToolRegistrationService.cleanup`
+    in a ``finally`` block when the turn ends.
     """
 
     _orchestrator_name: str = "AgentFramework"
@@ -74,22 +78,60 @@ class McpToolRegistrationService:
         auth_token: Optional[str] = None,
     ) -> RawAgent:
         """
-        Add MCP tool servers to a RawAgent (mirrors .NET implementation).
+        Create a RawAgent with the MCP tool servers discovered for the current turn.
+
+        Each call creates a new ``agent_framework.RawAgent`` with ``initial_tools`` plus one
+        ``MCPStreamableHTTPTool`` for each discovered MCP server. Each MCP tool carries the
+        current caller's Authorization token in its request headers, so use the returned agent
+        only for the current turn. Create a separate service for each turn and call
+        :meth:`microsoft_agents_a365.tooling.extensions.agentframework.services.mcp_tool_registration_service.McpToolRegistrationService.cleanup`
+        in a ``finally`` block when the turn ends; it closes the MCP tools and HTTP clients that
+        the service created. A server whose tool can't be created is logged and skipped.
 
         Args:
-            chat_client: The chat client instance (OpenAIChatClient supports both OpenAI and Azure OpenAI)
-            agent_instructions: Instructions for the agent behavior
-            initial_tools: List of initial tools to add to the agent
-            auth: Authorization context for token exchange
-            auth_handler_name: Name of the authorization handler.
-            turn_context: Turn context for the operation
-            auth_token: Optional bearer token for authentication
+            chat_client (agent_framework.openai.OpenAIChatClient): The chat client for the
+                agent. ``OpenAIChatClient`` supports both OpenAI and Azure OpenAI.
+            agent_instructions (str): Instructions for the agent behavior.
+            initial_tools (typing.List[object]): Tools to add to the agent in addition to the
+                MCP tools.
+            auth (microsoft_agents.hosting.core.app.oauth.authorization.Authorization): Used to
+                exchange the caller's token for MCP platform access and for each server's
+                audience.
+            auth_handler_name (str): Name of the authorization handler.
+            turn_context (microsoft_agents.hosting.core.turn_context.TurnContext): Turn context
+                for the current turn.
+            auth_token (typing.Optional[str]): Optional token for MCP server discovery. If it's
+                not provided outside a development environment, it's obtained by exchanging a
+                token through ``auth``.
 
         Returns:
-            RawAgent instance with MCP tools registered.
+            agent_framework.RawAgent: A new agent with the initial tools and this turn's MCP
+            tools registered.
 
         Raises:
-            Exception: If agent creation fails.
+            Exception: If token exchange, MCP server discovery, or agent creation fails.
+
+        Example:
+            .. code-block:: python
+
+                from microsoft_agents_a365.tooling.extensions.agentframework import (
+                    McpToolRegistrationService,
+                )
+
+                # Create a new service for each turn.
+                service = McpToolRegistrationService()
+                try:
+                    agent = await service.add_tool_servers_to_agent(
+                        chat_client=chat_client,
+                        agent_instructions="You are a helpful assistant.",
+                        initial_tools=[],
+                        auth=auth,
+                        auth_handler_name="agentic",
+                        turn_context=turn_context,
+                    )
+                    result = await agent.run(user_message)
+                finally:
+                    await service.cleanup()
         """
         try:
             is_dev = is_development_environment()
@@ -267,15 +309,18 @@ class McpToolRegistrationService:
         and delegation to the core tooling service.
 
         Args:
-            chat_messages: Sequence of Agent Framework Message objects to send.
-                           Can be empty - the request will still be sent to register
-                           the user message from turn_context.activity.text.
-            turn_context: TurnContext from the Agents SDK containing conversation info.
-            tool_options: Optional configuration for the request. Defaults to
-                          AgentFramework-specific options if not provided.
+            chat_messages (typing.Sequence[agent_framework.Message]): Agent Framework messages
+                to send. Can be empty - the request will still be sent to register the user
+                message from ``turn_context.activity.text``.
+            turn_context (microsoft_agents.hosting.core.turn_context.TurnContext): Turn context
+                from the Agents SDK containing conversation info.
+            tool_options (typing.Optional[microsoft_agents_a365.tooling.models.tool_options.ToolOptions]):
+                Optional configuration for the request. Defaults to Agent Framework-specific
+                options if not provided.
 
         Returns:
-            OperationResult indicating success or failure of the operation.
+            microsoft_agents_a365.runtime.operation_result.OperationResult: The result of the
+            operation, indicating success or failure.
 
         Raises:
             ValueError: If chat_messages or turn_context is None.
@@ -289,8 +334,13 @@ class McpToolRegistrationService:
         Example:
             .. code-block:: python
 
+                from agent_framework import Message
+                from microsoft_agents_a365.tooling.extensions.agentframework import (
+                    McpToolRegistrationService,
+                )
+
                 service = McpToolRegistrationService()
-                messages = [Message(role="user", text="Hello")]
+                messages = [Message("user", ["Hello"])]
                 result = await service.send_chat_history_messages(messages, turn_context)
                 if result.succeeded:
                     print("Chat history sent successfully")
@@ -344,27 +394,37 @@ class McpToolRegistrationService:
         session: AgentSession,
     ) -> OperationResult:
         """
-        Send chat history from a HistoryProvider to the MCP platform.
+        Send chat history from an Agent Framework history provider to the MCP platform.
 
-        This is a convenience method that reads the session's messages from the
-        store and delegates to send_chat_history_messages().
+        This is a convenience method that reads the session's messages from the store and
+        delegates to ``send_chat_history_messages()``.
 
         Args:
-            chat_message_store: HistoryProvider containing the conversation history.
-            turn_context: TurnContext from the Agents SDK containing conversation info.
-            tool_options: Optional configuration for the request.
-            session: The AgentSession whose history to send. Messages are read with
-                ``chat_message_store.get_messages(session.session_id, state=...)``, using
-                the state the agent keeps for the store in ``session.state``.
+            chat_message_store: Agent Framework ``HistoryProvider`` containing the
+                conversation history.
+            turn_context (microsoft_agents.hosting.core.turn_context.TurnContext): Turn context
+                from the Agents SDK containing conversation info.
+            tool_options (typing.Optional[microsoft_agents_a365.tooling.models.tool_options.ToolOptions]):
+                Optional configuration for the request.
+            session (agent_framework.AgentSession): The session whose history to send. Pass the
+                same session you ran the agent with. Messages are read with
+                ``chat_message_store.get_messages(session.session_id, state=...)``, using the
+                state the agent keeps for the store in ``session.state``.
 
         Returns:
-            OperationResult indicating success or failure of the operation.
+            microsoft_agents_a365.runtime.operation_result.OperationResult: The result of the
+            operation, indicating success or failure.
 
         Raises:
             ValueError: If chat_message_store, turn_context, or session is None.
 
         Example:
             .. code-block:: python
+
+                from agent_framework import Agent, InMemoryHistoryProvider
+                from microsoft_agents_a365.tooling.extensions.agentframework import (
+                    McpToolRegistrationService,
+                )
 
                 history = InMemoryHistoryProvider()
                 agent = Agent(client=chat_client, context_providers=[history])
@@ -400,7 +460,12 @@ class McpToolRegistrationService:
         )
 
     async def cleanup(self):
-        """Clean up any resources used by the service."""
+        """Close the MCP tools and HTTP clients this service created.
+
+        Use one service per turn and call this in a ``finally`` block when the turn ends:
+        after it returns, the agents that ``add_tool_servers_to_agent`` created can no longer
+        call their MCP servers. Errors while closing are logged instead of raised.
+        """
         try:
             # Close MCP server connections
             for plugin in self._connected_servers:

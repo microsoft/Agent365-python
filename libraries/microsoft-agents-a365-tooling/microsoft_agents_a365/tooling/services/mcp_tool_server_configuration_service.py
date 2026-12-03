@@ -117,27 +117,41 @@ class McpToolServerConfigurationService:
         """
         Gets the list of MCP Servers that are configured for the agent.
 
+        In a development environment (see
+        :func:`microsoft_agents_a365.tooling.utils.utility.is_development_environment`), servers
+        are read from ``ToolingManifest.json``; otherwise they're discovered from the tooling
+        gateway.
+
         When ``authorization``, ``auth_handler_name``, and ``turn_context`` are all provided,
         per-audience OAuth tokens are acquired for each server after discovery:
+
         - V1 servers (no ``audience`` field) share the shared ATG token (one exchange).
         - V2 servers each receive a token scoped to their own audience GUID.
 
         Args:
             agentic_app_id: Agentic App ID for the agent.
             auth_token: Authentication token used for gateway discovery.
-            options: Optional ToolOptions instance containing optional parameters.
-            authorization: Optional Authorization context for per-audience token exchange.
+            options: Optional
+                :class:`microsoft_agents_a365.tooling.models.tool_options.ToolOptions`
+                instance containing optional parameters.
+            authorization: Optional
+                :class:`microsoft_agents.hosting.core.app.oauth.authorization.Authorization`
+                context for per-audience token exchange.
             auth_handler_name: Optional auth handler name used with ``authorization``.
-            turn_context: Optional TurnContext used with ``authorization``.
+            turn_context: Optional
+                :class:`microsoft_agents.hosting.core.turn_context.TurnContext` used with
+                ``authorization``.
 
         Returns:
-            List[MCPServerConfig]: Returns the list of MCP Servers that are configured,
-            each with an ``Authorization`` header attached when auth context is provided.
+            typing.List[microsoft_agents_a365.tooling.models.mcp_server_config.MCPServerConfig]:
+            The MCP servers that are configured for the agent, each with an ``Authorization``
+            header attached when auth context is provided.
 
         Raises:
             ValueError: If required parameters are invalid or empty.
-            Exception: If there's an error communicating with the tooling gateway or
-                       a per-audience token exchange fails.
+            Exception: If there's an error communicating with the tooling gateway,
+                a per-audience token exchange fails, or V2 servers are discovered without
+                auth context.
         """
         # Validate input parameters
         self._validate_input_parameters(agentic_app_id, auth_token)
@@ -843,24 +857,26 @@ class McpToolServerConfigurationService:
         Sends chat history to the MCP platform for real-time threat protection.
 
         Args:
-            turn_context: TurnContext from the Agents SDK containing conversation information.
-                          Must have a valid activity with conversation.id, activity.id, and
-                          activity.text.
-            chat_history_messages: List of ChatHistoryMessage objects representing the chat
-                                   history. May be empty - an empty list will still send a
-                                   request to the MCP platform with empty chat history.
-            options: Optional ToolOptions instance containing optional parameters.
+            turn_context: :class:`microsoft_agents.hosting.core.turn_context.TurnContext` from
+                the Agents SDK containing conversation information. Must have a valid activity
+                with ``conversation.id``, ``activity.id``, and ``activity.text``.
+            chat_history_messages: List of
+                :class:`microsoft_agents_a365.tooling.models.chat_history_message.ChatHistoryMessage`
+                objects representing the chat history. May be empty - an empty list will still
+                send a request to the MCP platform with empty chat history.
+            options: Optional
+                :class:`microsoft_agents_a365.tooling.models.tool_options.ToolOptions` instance
+                containing optional parameters.
 
         Returns:
-            microsoft_agents_a365.runtime.operation_result.OperationResult:
-                An OperationResult indicating success or failure.
-                On success, returns OperationResult.success().
-                On failure, returns OperationResult.failed() with error details.
+            microsoft_agents_a365.runtime.operation_result.OperationResult: The result of the
+            operation. On success, returns ``OperationResult.success()``. On failure, returns
+            ``OperationResult.failed()`` with error details.
 
         Raises:
             ValueError: If turn_context is None, chat_history_messages is None,
-                        turn_context.activity is None, or any of the required fields
-                        (conversation.id, activity.id, activity.text) are missing or empty.
+                turn_context.activity is None, or any of the required fields
+                (conversation.id, activity.id, activity.text) are missing or empty.
 
         Note:
             Even if chat_history_messages is empty, the request will still be sent to
@@ -871,7 +887,11 @@ class McpToolServerConfigurationService:
             .. code-block:: python
 
                 from datetime import datetime, timezone
+
                 from microsoft_agents_a365.tooling.models import ChatHistoryMessage
+                from microsoft_agents_a365.tooling.services import (
+                    McpToolServerConfigurationService,
+                )
 
                 history = [
                     ChatHistoryMessage(

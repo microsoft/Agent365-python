@@ -1,7 +1,7 @@
 # Microsoft Agent 365 SDK for Python - Architecture and Design
 
-This uv workspace contains **eight distributions** for Notifications, Runtime,
-Tooling, and five framework-specific Tooling adapters. It extends the
+This uv workspace contains **seven distributions** for Notifications, Runtime,
+Tooling, and four framework-specific Tooling adapters. It extends the
 [Microsoft 365 Agents SDK](https://github.com/microsoft/Agents-for-python) for
 Microsoft 365, Teams, Copilot Studio, and Webchat applications.
 
@@ -21,7 +21,6 @@ libraries/
   microsoft-agents-a365-tooling-extensions-azureaifoundry/
   microsoft-agents-a365-tooling-extensions-googleadk/
   microsoft-agents-a365-tooling-extensions-openai/
-  microsoft-agents-a365-tooling-extensions-semantickernel/
 tests/
   runtime/
   tooling/
@@ -80,10 +79,13 @@ notification delivery behavior.
 | `tooling-extensions-azureaifoundry` | Azure AI Foundry | [Azure AI Foundry](../libraries/microsoft-agents-a365-tooling-extensions-azureaifoundry/docs/design.md) |
 | `tooling-extensions-googleadk` | Google ADK | [Google ADK](../libraries/microsoft-agents-a365-tooling-extensions-googleadk/docs/design.md) |
 | `tooling-extensions-openai` | OpenAI Agents | [OpenAI](../libraries/microsoft-agents-a365-tooling-extensions-openai/docs/design.md) |
-| `tooling-extensions-semantickernel` | Semantic Kernel | [Semantic Kernel](../libraries/microsoft-agents-a365-tooling-extensions-semantickernel/docs/design.md) |
 
 All distribution suffixes above are prefixed with `microsoft-agents-a365-`.
 Adapters translate discovered MCP tools to their framework's supported APIs.
+The [OpenAI](../libraries/microsoft-agents-a365-tooling-extensions-openai/README.md)
+and [Google ADK](../libraries/microsoft-agents-a365-tooling-extensions-googleadk/README.md)
+adapters manage MCP connections for one turn at a time. Create a service for each
+turn and close its connections in `finally` so a later caller cannot reuse them.
 For example, the OpenAI `McpToolRegistrationService` exposes `send_chat_history`
 for a framework session and `send_chat_history_messages` for explicit messages;
 these convert framework messages to the core chat-history format and delegate to
@@ -189,3 +191,4 @@ line limit. See [repository instructions](../CLAUDE.md) for the full standards.
 - [Microsoft 365 Agents SDK documentation](https://learn.microsoft.com/microsoft-365/agents-sdk/)
 - [Sample applications](https://github.com/microsoft/Agent365-Samples/tree/main/python)
 - [Observability migration and retirement checklist](observability-migration.md)
+- [Support](../SUPPORT.md)
