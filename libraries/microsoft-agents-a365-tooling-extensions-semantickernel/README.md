@@ -15,7 +15,7 @@ pip install microsoft-agents-a365-tooling-extensions-semantickernel
 
 For usage examples and detailed documentation, see the [Tooling documentation](https://learn.microsoft.com/microsoft-agent-365/developer/tooling?tabs=python) on Microsoft Learn.
 
-### Add MCP tool servers on each turn
+### Add MCP tool servers on each turn (3.0 API)
 
 Each MCP plugin that `add_tool_servers_to_agent` adds carries the current caller's token. Create a new `McpToolRegistrationService` and kernel for each turn, call `add_tool_servers_to_agent` on every turn, and close the turn's plugins with `cleanup_connections()` in a `finally` block:
 

@@ -15,7 +15,7 @@ pip install microsoft-agents-a365-tooling-extensions-azureaifoundry
 
 For usage examples and detailed documentation, see the [Tooling documentation](https://learn.microsoft.com/microsoft-agent-365/developer/tooling?tabs=python) on Microsoft Learn.
 
-### Add MCP tool servers on each turn
+### Add MCP tool servers on each turn (3.0 API)
 
 `add_tool_servers_to_agent` discovers the MCP servers for the current turn and updates the Azure AI Foundry agent definition, through `project_client.agents.update_agent()`, with an MCP tool for each server. Each tool's Authorization header carries the token from that call, so the agent definition keeps using that token until you call the method again:
 

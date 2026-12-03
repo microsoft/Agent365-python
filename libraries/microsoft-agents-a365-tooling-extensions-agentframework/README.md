@@ -15,7 +15,7 @@ pip install microsoft-agents-a365-tooling-extensions-agentframework
 
 For usage examples and detailed documentation, see the [Tooling documentation](https://learn.microsoft.com/microsoft-agent-365/developer/tooling?tabs=python) on Microsoft Learn.
 
-### Add MCP tool servers on each turn
+### Add MCP tool servers on each turn (3.0 API)
 
 `add_tool_servers_to_agent` creates a new `RawAgent` whose MCP tools carry the current caller's token. Create a new `McpToolRegistrationService` for each turn, call `add_tool_servers_to_agent` on every turn, and close the turn's MCP tools and HTTP clients with `cleanup()` in a `finally` block:
 

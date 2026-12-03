@@ -35,10 +35,13 @@ The best way to consume this SDK is via our PyPI packages found here: [pypi.org]
 
 ### Upgrading to 3.0
 
-Version 3.0 ships these eight packages: `microsoft-agents-a365-notifications`, `microsoft-agents-a365-runtime`, `microsoft-agents-a365-tooling`, and the `agentframework`, `azureaifoundry`, `googleadk`, `openai`, and `semantickernel` tooling extensions (each prefixed with `microsoft-agents-a365-tooling-extensions-`). Before you upgrade:
+These notes describe the 3.0 code on `main`. Check the package's release history on PyPI before upgrading: an unpinned `pip install` normally selects a stable release, and an earlier prerelease may not include everything documented here.
+
+The 3.0 package set consists of `microsoft-agents-a365-notifications`, `microsoft-agents-a365-runtime`, `microsoft-agents-a365-tooling`, and five `microsoft-agents-a365-tooling-extensions-` packages: `agentframework`, `azureaifoundry`, `googleadk`, `openai`, and `semantickernel`. Before you upgrade:
 
 - **Observability packages are retired.** The `microsoft-agents-a365-observability-*` packages aren't released in 3.0. Move to `microsoft-opentelemetry` by following the [Observability migration guide](docs/observability-migration.md).
 - **Runtime observability helpers are removed.** `get_observability_authentication_scope()`, `PROD_OBSERVABILITY_SCOPE`, and `PROD_OBSERVABILITY_CLUSTER_CATEGORY` are no longer in `microsoft-agents-a365-runtime`. See the [Runtime CHANGELOG](libraries/microsoft-agents-a365-runtime/CHANGELOG.md).
+- **Pass the session when sending Agent Framework chat history.** `send_chat_history_from_store` requires the keyword argument `session=` on `main`. The `3.0.0.dev5` prerelease predates this change. See the [Agent Framework CHANGELOG](libraries/microsoft-agents-a365-tooling-extensions-agentframework/CHANGELOG.md).
 - **Add MCP tool servers on each turn.** In the OpenAI, Google ADK, and Semantic Kernel tooling extensions, every `add_tool_servers_to_agent` call replaces or refreshes the MCP servers that an earlier call added, because each server carries the current caller's token. Create a new `McpToolRegistrationService` for each turn, call `add_tool_servers_to_agent` on every turn, and call the service's cleanup method (`cleanup_all_servers()`, `cleanup()`, or `cleanup_connections()`) in a `finally` block. See the [OpenAI](libraries/microsoft-agents-a365-tooling-extensions-openai/README.md), [Google ADK](libraries/microsoft-agents-a365-tooling-extensions-googleadk/README.md), and [Semantic Kernel](libraries/microsoft-agents-a365-tooling-extensions-semantickernel/README.md) READMEs.
 
 Each package's `CHANGELOG.md` lists its changes.
