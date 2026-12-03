@@ -21,6 +21,7 @@ members = [
 ]
 constraints = [
     { name = "agent-framework", specifier = ">=1.0.0" },
+    { name = "agent-framework-azure-ai-search", specifier = ">=1.0.0b251204" },
     { name = "agent-framework-core", specifier = ">=1.0.0" },
     { name = "aiohttp", specifier = ">=3.8.0" },
     { name = "anyio", specifier = ">=4.14.2" },
@@ -159,11 +160,15 @@ wheels = [
 
 [[package]]
 name = "agent-framework-azure-ai-search"
-version = "0.0.0a1"
+version = "1.0.0b260721"
 source = { registry = "https://packagefeedproxy.microsoft.io/pypi/simple/" }
-sdist = { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/agent-framework-azure-ai-search/0a1/agent_framework_azure_ai_search-0.0.0a1.tar.gz", hash = "sha256:ca60fa77a8c3a55eb954c03de4b74ecf890566220854acaad4e07d56f86f43be" }
+dependencies = [
+    { name = "agent-framework-core" },
+    { name = "azure-search-documents" },
+]
+sdist = { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/agent-framework-azure-ai-search/1b260721/agent_framework_azure_ai_search-1.0.0b260721.tar.gz", hash = "sha256:867d8ab961112034251e4efb4e7133e5b26336b225a051ff9b70058ae33a8b9e", size = 13639, upload-time = "2026-11-12T03:58:28Z" }
 wheels = [
-    { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/agent-framework-azure-ai-search/0a1/agent_framework_azure_ai_search-0.0.0a1-py3-none-any.whl", hash = "sha256:b913cb4640a6a2539b1a008462f6dbdca64b14ad9c2bd68a99fa396b5312e876" },
+    { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/agent-framework-azure-ai-search/1b260721/agent_framework_azure_ai_search-1.0.0b260721-py3-none-any.whl", hash = "sha256:dd29d95616dbd913c14f680f34072cc193c45320ae23fabc2c41d7fcc180e0a1", size = 13311, upload-time = "2026-07-27T08:54:12Z" },
 ]
 
 [[package]]
@@ -984,6 +989,20 @@ dependencies = [
 sdist = { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-identity/1.25.1/azure_identity-1.25.1.tar.gz", hash = "sha256:87ca8328883de6036443e1c37b40e8dc8fb74898240f61071e09d2e369361456" }
 wheels = [
     { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-identity/1.25.1/azure_identity-1.25.1-py3-none-any.whl", hash = "sha256:e9edd720af03dff020223cd269fa3a61e8f345ea75443858273bcb44844ab651" },
+]
+
+[[package]]
+name = "azure-search-documents"
+version = "12.1.0"
+source = { registry = "https://packagefeedproxy.microsoft.io/pypi/simple/" }
+dependencies = [
+    { name = "azure-core" },
+    { name = "isodate" },
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-search-documents/12.1/azure_search_documents-12.1.0.tar.gz", hash = "sha256:ba4694c321cd9318ed02dea9078d4fa2f582ae93a33e800c7d7b8f99cb95ac6e", size = 632400, upload-time = "2026-11-16T22:21:32Z" }
+wheels = [
+    { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-search-documents/12.1/azure_search_documents-12.1.0-py3-none-any.whl", hash = "sha256:28b6e56f70822771bc782c4b85ffa9799b1c6e25285a3b965cbd652b29134cfb", size = 485087, upload-time = "2026-11-11T01:30:31Z" },
 ]
 
 [[package]]
@@ -3299,6 +3318,7 @@ name = "microsoft-agents-a365-tooling-extensions-agentframework"
 source = { editable = "libraries/microsoft-agents-a365-tooling-extensions-agentframework" }
 dependencies = [
     { name = "agent-framework" },
+    { name = "agent-framework-azure-ai-search" },
     { name = "anyio" },
     { name = "azure-identity" },
     { name = "httpx" },
@@ -3326,6 +3346,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "agent-framework" },
+    { name = "agent-framework-azure-ai-search" },
     { name = "anyio" },
     { name = "azure-identity" },
     { name = "black", marker = "extra == 'dev'" },
