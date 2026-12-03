@@ -19,6 +19,11 @@ def test_workspace_has_no_retired_packages() -> None:
         workspace = tomllib.load(file)["tool"]["uv"]
     assert not any("observability" in member for member in workspace["workspace"]["members"])
     assert not any("observability" in name for name in workspace["sources"])
+    members = {Path(path).name for path in workspace["workspace"]["members"]}
+    manifests = {p.parent.name for p in (ROOT / "libraries").glob("*/pyproject.toml")}
+    assert len(members) == 7
+    assert members == manifests == workspace["sources"].keys()
+    assert "microsoft-agents-a365-tooling-extensions-semantickernel" not in members
 
 
 def _wheel(directory: Path, name: str, version: str = "1.2.3", dependency: str = "") -> Path:
@@ -48,6 +53,10 @@ def release_dir(tmp_path: Path) -> Path:
         ("none", None),
         ("sentinel", None),
         ("retired", "Unexpected or duplicate distribution"),
+        ("sk-wheel", "Unexpected or duplicate distribution"),
+        ("sk-payload", "Retired Semantic Kernel connector payload"),
+        ("sk-dependency", "depends on retired distribution"),
+        ("sk-framework", "depends on retired distribution"),
         ("dependency", "depends on retired distribution"),
         ("stale-version", "Stale version in"),
         ("missing", "Missing distributions"),
@@ -63,6 +72,18 @@ def test_release_gate(release_dir: Path, problem: str, expected_error: str | Non
     runtime = "microsoft-agents-a365-runtime"
     if problem == "retired":
         _wheel(release_dir, "microsoft-agents-a365-observability-core")
+    elif problem == "sk-wheel":
+        _wheel(release_dir, "microsoft-agents-a365-tooling-extensions-semantickernel")
+    elif problem == "sk-payload":
+        with ZipFile(next(release_dir.glob("*.whl")), "a") as archive:
+            archive.writestr("microsoft_agents_a365/tooling/extensions/semantickernel/test.py", "")
+    elif problem in {"sk-dependency", "sk-framework"}:
+        dependency = (
+            "semantic_kernel"
+            if problem == "sk-framework"
+            else "microsoft_agents_a365_tooling_extensions_semantickernel"
+        )
+        _wheel(release_dir, runtime, dependency=dependency)
     elif problem == "dependency":
         _wheel(
             release_dir,

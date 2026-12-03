@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Microsoft Agent 365 SDK for Python - Enterprise-grade extensions for building production-ready AI agents for M365, Teams, Copilot Studio, and Webchat. This is a uv workspace with eight packages for Notifications, Runtime, and Tooling.
+Microsoft Agent 365 SDK for Python - Enterprise-grade extensions for building production-ready AI agents for M365, Teams, Copilot Studio, and Webchat. This is a uv workspace with seven packages for Notifications, Runtime, and Tooling.
 
 **Observability is retired from this repository.** Do not reintroduce its packages,
 sources, imports, or release dependencies. Use the separately maintained
@@ -121,7 +121,7 @@ uv run --frozen ruff format .
 
 ### Package Structure
 
-The repository follows a **monorepo workspace** pattern with eight packages in three core areas:
+The repository follows a **monorepo workspace** pattern with seven packages in three core areas:
 
 ```
 libraries/
@@ -133,7 +133,6 @@ libraries/
 └── Framework Extensions (integrate with specific AI frameworks)
     └── Tooling Extensions
         ├── *-tooling-extensions-openai
-        ├── *-tooling-extensions-semantickernel
         ├── *-tooling-extensions-agentframework
         ├── *-tooling-extensions-azureaifoundry
         └── *-tooling-extensions-googleadk
@@ -147,7 +146,7 @@ libraries/
 
 2. **Core + Extensions Pattern**:
    - Runtime, Notifications, and Tooling provide framework-agnostic base functionality
-   - Tooling extensions integrate OpenAI, Semantic Kernel, Agent Framework, Azure AI Foundry, and Google ADK
+   - Tooling extensions integrate OpenAI, Agent Framework, Azure AI Foundry, and Google ADK. See the [Semantic Kernel migration guide](docs/semantic-kernel-migration.md) for v3.
    - Extensions depend on core packages but cores are independent
 
 3. **Workspace Dependencies**:

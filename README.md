@@ -97,9 +97,12 @@ The best way to consume this SDK is via our PyPI packages found here: [pypi.org]
 - **libraries/microsoft-agents-a365-tooling-extensions-azureaifoundry**: Azure AI Foundry tooling extensions
 - **libraries/microsoft-agents-a365-tooling-extensions-googleadk**: Google ADK tooling extensions
 - **libraries/microsoft-agents-a365-tooling-extensions-openai**: OpenAI tooling extensions
-- **libraries/microsoft-agents-a365-tooling-extensions-semantickernel**: Semantic Kernel tooling extensions
+
 - For sample applications, see the [Microsoft Agent 365 SDK Samples repository](https://github.com/microsoft/Agent365-Samples/tree/main/python)
 - **tests/**: Unit and integration tests
+
+Python v3 no longer ships the Semantic Kernel tooling connector. See
+[Migrate to the Agent Framework adapter](docs/semantic-kernel-migration.md).
 
 ## Support
 

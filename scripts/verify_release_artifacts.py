@@ -16,17 +16,18 @@ from packaging.version import Version
 
 ROOT = Path(__file__).resolve().parent.parent
 RETIRED_PREFIX = "microsoft-agents-a365-observability"
+RETIRED_SK = "microsoft-agents-a365-tooling-extensions-semantickernel"
 
 
 def verify_release_artifacts(directory: Path, version: str) -> None:
-    """Reject missing, duplicate, unexpected, stale, or observability-bearing wheels."""
+    """Reject missing, duplicate, unexpected, stale, or retired components."""
     with (ROOT / "pyproject.toml").open("rb") as file:
         members = tomllib.load(file)["tool"]["uv"]["workspace"]["members"]
     expected: set[str] = set()
     for member in members:
         with (ROOT / member / "pyproject.toml").open("rb") as file:
             name = canonicalize_name(tomllib.load(file)["project"]["name"])
-        if name.startswith(RETIRED_PREFIX):
+        if name.startswith(RETIRED_PREFIX) or name == RETIRED_SK:
             raise ValueError(f"Retired distribution in workspace: {name}")
         expected.add(name)
 
@@ -42,6 +43,11 @@ def verify_release_artifacts(directory: Path, version: str) -> None:
             entries = archive.namelist()
             if any("microsoft_agents_a365/observability/" in entry for entry in entries):
                 raise ValueError(f"Retired observability payload in {path.name}")
+            if any(
+                "microsoft_agents_a365/tooling/extensions/semantickernel/" in entry
+                for entry in entries
+            ):
+                raise ValueError(f"Retired Semantic Kernel connector payload in {path.name}")
             metadata_files = [entry for entry in entries if entry.endswith(".dist-info/METADATA")]
             if len(metadata_files) != 1:
                 raise ValueError(f"Expected exactly one METADATA in {path.name}")
@@ -55,7 +61,11 @@ def verify_release_artifacts(directory: Path, version: str) -> None:
             raise ValueError(f"Stale version in {path.name}; expected {version}")
         for value in metadata.get_all("Requires-Dist", []):
             requirement = Requirement(value)
-            if canonicalize_name(requirement.name).startswith(RETIRED_PREFIX):
+            dependency = canonicalize_name(requirement.name)
+            if dependency.startswith(RETIRED_PREFIX) or dependency in {
+                RETIRED_SK,
+                "semantic-kernel",
+            }:
                 raise ValueError(f"{name} depends on retired distribution: {requirement}")
         seen.add(name)
     if seen != expected:

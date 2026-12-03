@@ -4,6 +4,11 @@ All notable changes to this package will be documented in this file.
 
 ## [Unreleased]
 
+### Migration
+
+- Agent Framework is the migration target for the retired Agent 365 Python
+  Semantic Kernel connector. See the [v3 migration guide](../../docs/semantic-kernel-migration.md).
+
 ### Breaking Changes
 
 - `McpToolRegistrationService.send_chat_history_from_store` now requires a

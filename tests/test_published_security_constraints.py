@@ -38,7 +38,6 @@ EXPECTED_REQUIREMENTS = {
     "tooling-extensions-azureaifoundry": HOSTING_REQUIREMENTS,
     "tooling-extensions-googleadk": MCP_REQUIREMENTS | {"pyasn1"},
     "tooling-extensions-openai": MCP_REQUIREMENTS,
-    "tooling-extensions-semantickernel": MCP_REQUIREMENTS,
 }
 
 

@@ -23,7 +23,6 @@ INTERNAL_PACKAGES = {
     "microsoft-agents-a365-tooling",
     "microsoft-agents-a365-tooling-extensions-openai",
     "microsoft-agents-a365-tooling-extensions-agentframework",
-    "microsoft-agents-a365-tooling-extensions-semantickernel",
     "microsoft-agents-a365-tooling-extensions-azureaifoundry",
     "microsoft-agents-a365-tooling-extensions-googleadk",
     "microsoft-agents-a365-runtime",

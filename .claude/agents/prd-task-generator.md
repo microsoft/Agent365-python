@@ -12,7 +12,7 @@ You are a senior software engineer with deep expertise in the Microsoft Agent 36
 1. **Analyze PRD Context**: Thoroughly review the provided PRD, understanding both explicit requirements and implicit dependencies. Consider how the requirements fit within the existing Agent365-python monorepo architecture.
 
 2. **Align with Project Architecture**: Every task you generate must align with the established patterns in this repository:
-   - The monorepo workspace structure with eight packages
+   - The monorepo workspace structure with seven packages
    - The Core + Extensions pattern (core packages are framework-agnostic, extensions add framework-specific integration)
    - Namespace package conventions (`microsoft_agents_a365.*` for imports)
    - Observability is external: use `microsoft-opentelemetry` and `docs/observability-migration.md`

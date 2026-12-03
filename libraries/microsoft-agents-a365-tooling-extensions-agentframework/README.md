@@ -15,6 +15,10 @@ The adapter installs Agent Framework core and its OpenAI chat client, not the
 `agent-framework` bundle of all providers. If your application uses another
 provider or memory store, install that integration separately.
 
+Moving from the retired Agent 365 Python Semantic Kernel connector? Follow the
+[v3 migration guide](../../docs/semantic-kernel-migration.md) for registration,
+history, and cleanup changes.
+
 ## Usage
 
 For usage examples and detailed documentation, see the [Tooling documentation](https://learn.microsoft.com/microsoft-agent-365/developer/tooling?tabs=python) on Microsoft Learn.

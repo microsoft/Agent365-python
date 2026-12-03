@@ -9,7 +9,6 @@ members = [
     "libraries/microsoft-agents-a365-tooling",
     "libraries/microsoft-agents-a365-tooling-extensions-azureaifoundry",
     "libraries/microsoft-agents-a365-tooling-extensions-openai",
-    "libraries/microsoft-agents-a365-tooling-extensions-semantickernel",
     "libraries/microsoft-agents-a365-tooling-extensions-agentframework",
     "libraries/microsoft-agents-a365-tooling-extensions-googleadk",
 ]
@@ -27,7 +26,6 @@ microsoft-agents-a365-tooling-extensions-agentframework = { workspace = true }
 microsoft-agents-a365-tooling-extensions-azureaifoundry = { workspace = true }
 microsoft-agents-a365-tooling-extensions-googleadk = { workspace = true }
 microsoft-agents-a365-tooling-extensions-openai = { workspace = true }
-microsoft-agents-a365-tooling-extensions-semantickernel = { workspace = true }
 
 # Development dependencies for the entire workspace
 [tool.uv]
@@ -70,7 +68,6 @@ constraint-dependencies = [
     "agent-framework-openai >= 1.0.1,<2",
     "mcp >= 1.28.1,<2",
     "openai-agents >= 0.2.6",
-    "semantic-kernel >= 1.39.3",
     # ADK 1.x caps OpenTelemetry below the patched API. In 2.x, MCP is an extra.
     "google-adk >= 2.15.1,<3",
 

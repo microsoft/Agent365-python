@@ -2,7 +2,8 @@
 
 This document describes how to manage versioning for the Microsoft Agent 365 Python SDK, whether you're creating development builds or official releases.
 
-**Observability is retired.** Only the eight active workspace distributions may
+**Observability and the [Python Semantic Kernel connector](docs/semantic-kernel-migration.md)
+are retired.** Only the seven active workspace distributions may
 be released. Follow the [migration and package-owner checklist](docs/observability-migration.md)
 for PyPI archival and external/old-branch publishing controls.
 
