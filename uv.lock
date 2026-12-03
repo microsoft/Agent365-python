@@ -24,8 +24,7 @@ constraints = [
     { name = "aiohttp", specifier = ">=3.8.0" },
     { name = "anyio", specifier = ">=4.14.2" },
     { name = "asyncio-throttle", specifier = ">=1.0.0" },
-    { name = "azure-ai-agents", specifier = ">=1.0.0b251001" },
-    { name = "azure-ai-projects", specifier = ">=1.0,<2" },
+    { name = "azure-ai-projects", specifier = ">=2.11.0,<3" },
     { name = "azure-identity", specifier = ">=1.12.0" },
     { name = "black", specifier = ">=23.0.0" },
     { name = "google-adk", specifier = ">=2.15.1,<3" },
@@ -34,7 +33,7 @@ constraints = [
     { name = "microsoft-agents-activity", specifier = ">=0.4.0" },
     { name = "microsoft-agents-hosting-core", specifier = ">=0.4.0" },
     { name = "mypy", specifier = ">=1.0.0" },
-    { name = "openai", specifier = ">=2.0.0" },
+    { name = "openai", specifier = ">=3.0.0" },
     { name = "openai-agents", specifier = ">=0.2.6" },
     { name = "opentelemetry-api", specifier = ">=1.45.2" },
     { name = "opentelemetry-sdk", specifier = ">=1.36.0" },
@@ -357,33 +356,20 @@ wheels = [
 ]
 
 [[package]]
-name = "azure-ai-agents"
-version = "1.2.0b5"
-source = { registry = "https://packagefeedproxy.microsoft.io/pypi/simple/" }
-dependencies = [
-    { name = "azure-core" },
-    { name = "isodate" },
-    { name = "typing-extensions" },
-]
-sdist = { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-ai-agents/1.2b5/azure_ai_agents-1.2.0b5.tar.gz", hash = "sha256:1a16ef3f305898aac552269f01536c34a00473dedee0bca731a21fdb739ff9d5" }
-wheels = [
-    { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-ai-agents/1.2b5/azure_ai_agents-1.2.0b5-py3-none-any.whl", hash = "sha256:257d0d24a6bf13eed4819cfa5c12fb222e5908deafb3cbfd5711d3a511cc4e88" },
-]
-
-[[package]]
 name = "azure-ai-projects"
-version = "1.0.0"
+version = "2.11.0"
 source = { registry = "https://packagefeedproxy.microsoft.io/pypi/simple/" }
 dependencies = [
-    { name = "azure-ai-agents" },
     { name = "azure-core" },
+    { name = "azure-identity" },
     { name = "azure-storage-blob" },
     { name = "isodate" },
+    { name = "openai" },
     { name = "typing-extensions" },
 ]
-sdist = { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-ai-projects/1/azure_ai_projects-1.0.0.tar.gz", hash = "sha256:b5f03024ccf0fd543fbe0f5abcc74e45b15eccc1c71ab87fc71c63061d9fd63c" }
+sdist = { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-ai-projects/2.11/azure_ai_projects-2.11.0.tar.gz", hash = "sha256:eda340da7cabffd0b05b4b5bb8c6c8a5b7a5a8fca495785a1097f2fec8c153f8", size = 1400166, upload-time = "2026-11-15T14:18:58Z" }
 wheels = [
-    { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-ai-projects/1/azure_ai_projects-1.0.0-py3-none-any.whl", hash = "sha256:81369ed7a2f84a65864f57d3fa153e16c30f411a1504d334e184fb070165a3fa" },
+    { url = "https://ms-feed-25.pkgs.visualstudio.com/6f084628-a36d-42cb-934d-057357e379dc/_packaging/49d7402f-07bb-4b18-a9ce-086e6e98a554/pypi/download/azure-ai-projects/2.11/azure_ai_projects-2.11.0-py3-none-any.whl", hash = "sha256:add3f4cc37724abbc3bae4fe2bcfa2b11bd70fc19bc1f1fc68c453532b05c393", size = 692845, upload-time = "2026-11-13T03:22:30Z" },
 ]
 
 [[package]]
@@ -1726,10 +1712,11 @@ provides-extras = ["dev", "test"]
 name = "microsoft-agents-a365-tooling-extensions-azureaifoundry"
 source = { editable = "libraries/microsoft-agents-a365-tooling-extensions-azureaifoundry" }
 dependencies = [
-    { name = "azure-ai-agents" },
+    { name = "aiohttp" },
     { name = "azure-ai-projects" },
     { name = "azure-identity" },
     { name = "microsoft-agents-a365-tooling" },
+    { name = "openai" },
 ]
 
 [package.optional-dependencies]
@@ -1747,12 +1734,13 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "azure-ai-agents" },
+    { name = "aiohttp" },
     { name = "azure-ai-projects" },
     { name = "azure-identity" },
     { name = "black", marker = "extra == 'dev'" },
     { name = "microsoft-agents-a365-tooling", editable = "libraries/microsoft-agents-a365-tooling" },
     { name = "mypy", marker = "extra == 'dev'" },
+    { name = "openai" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "pytest", marker = "extra == 'test'" },
     { name = "pytest-asyncio", marker = "extra == 'dev'" },

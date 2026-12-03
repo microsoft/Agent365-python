@@ -22,6 +22,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 PACKAGE_PREFIX = "microsoft-agents-a365-"
 SECURITY_FLOORS = {
     "anyio": "4.14.2",
+    "azure-ai-projects": "2.11.0",
     "mcp": "1.28.1",
     "opentelemetry-api": "1.45.2",
     "pyasn1": "0.6.5",
@@ -35,7 +36,7 @@ EXPECTED_REQUIREMENTS = {
     "runtime": {"pyjwt"},
     "tooling": HOSTING_REQUIREMENTS,
     "tooling-extensions-agentframework": MCP_REQUIREMENTS,
-    "tooling-extensions-azureaifoundry": HOSTING_REQUIREMENTS,
+    "tooling-extensions-azureaifoundry": HOSTING_REQUIREMENTS | {"azure-ai-projects"},
     "tooling-extensions-googleadk": MCP_REQUIREMENTS | {"pyasn1"},
     "tooling-extensions-openai": MCP_REQUIREMENTS,
 }

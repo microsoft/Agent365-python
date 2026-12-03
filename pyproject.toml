@@ -57,9 +57,7 @@ constraint-dependencies = [
     "opentelemetry-sdk >= 1.36.0",
 
     # --- Azure Services ---
-    "azure-ai-agents >= 1.0.0b251001",
-    # The Foundry adapter updates existing classic agents and reads their threads.
-    "azure-ai-projects >= 1.0,<2",
+    "azure-ai-projects >= 2.11.0,<3",
     "azure-identity >= 1.12.0",
 
     # --- AI Frameworks ---
@@ -68,6 +66,7 @@ constraint-dependencies = [
     "agent-framework-openai >= 1.0.1,<2",
     "mcp >= 1.28.1,<2",
     "openai-agents >= 0.2.6",
+    "openai >= 3.0.0",
     # ADK 1.x caps OpenTelemetry below the patched API. In 2.x, MCP is an extra.
     "google-adk >= 2.15.1,<3",
 
@@ -93,7 +92,6 @@ constraint-dependencies = [
     # --- Development & Testing ---
     "black >= 23.0.0",
     "mypy >= 1.0.0",
-    "openai >= 2.0.0",
     "pytest >= 7.0.0",
     "pytest-asyncio >= 0.21.0",
     "pytest-cov>=7.0.0",

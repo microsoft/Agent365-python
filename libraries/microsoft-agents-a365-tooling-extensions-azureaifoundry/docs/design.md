@@ -1,59 +1,22 @@
-# Tooling Extensions - Azure AI Foundry - Design Document
+# Foundry adapter design
 
-This document describes the architecture and design of the `microsoft-agents-a365-tooling-extensions-azureaifoundry` package.
+The adapter separates three identities: the project configuration reader/writer, the signed-in
+user invoking Foundry, and Foundry acting on behalf of that user at a saved MCP connection.
+Only the project credential reads connection descriptions and version definitions. Invocation
+uses the user's Foundry-audience OBO token; the adapter never acquires downstream MCP tokens.
 
-## Overview
+1. **Provisioning:** Verify explicit server selections against non-secret connection reads.
+   Copy the caller's `PromptAgentDefinition`, retain its tools, and add any missing verified
+   MCP tools before `agents.create_version`. The service assigns the version identifier.
+2. **Invocation:** Read the exact version and current connections again. Verify every MCP route,
+   including its target, and require the selected set to match. Do not repair, replace or create
+   a version. Submit a response with only the pinned agent reference, conversation and input.
+   Return the SDK response, including approval/consent output or errors.
+3. **History:** Iterate the SDK conversation-items cursor in ascending order, including all
+   pages. Send representable messages to the core threat-protection service; don't misattribute
+   tool calls to a speaker or deliver partial history when a later page fails.
 
-This extension adapts MCP tool server configurations to Azure AI Foundry, enabling AI agents built with Azure AI Foundry to use MCP tools.
-
-## Key Components
-
-### McpToolRegistrationService
-
-The main service for registering MCP tools with Azure AI Foundry agents.
-
-```python
-from microsoft_agents_a365.tooling.extensions.azureaifoundry import McpToolRegistrationService
-
-service = McpToolRegistrationService()
-
-# Register MCP tools with Azure AI Foundry agent
-tools = await service.register_tools(
-    agent_id=agent_id,
-    auth_token=auth_token,
-)
-```
-
-### Integration Flow
-
-```
-McpToolServerConfigurationService
-       │
-       ▼
-List MCPServerConfig objects
-       │
-       ▼
-McpToolRegistrationService.register_tools()
-       │
-       ├── Convert to Azure AI Foundry tool format
-       └── Return tool definitions
-       │
-       ▼
-Azure AI Foundry Agent with MCP tools
-```
-
-## File Structure
-
-```
-microsoft_agents_a365/tooling/extensions/azureaifoundry/
-├── __init__.py
-└── services/
-    ├── __init__.py
-    └── mcp_tool_registration_service.py
-```
-
-## Dependencies
-
-- Azure AI Foundry SDK
-- `microsoft-agents-a365-tooling` - Core tooling service
-- `microsoft-agents-a365-runtime` - Utility functions
+The sync SDK runs in worker threads; the async SDK uses native async transports. Clients and
+user credentials supplied by the caller remain caller-owned. There is no connection, history or
+user-token cache in the adapter. See the [README](../README.md) for the trust boundary,
+supported connection types, migration and tenant verification steps.

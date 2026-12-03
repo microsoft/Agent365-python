@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
-- Require `opentelemetry-api >= 1.45.2` for the hosting SDK. All five tooling
+- Require `opentelemetry-api >= 1.45.2` for the hosting SDK. All four v3 tooling
   adapters inherit this requirement when installed outside the workspace.
 
 ## [2.0.0] - 2026-10-20

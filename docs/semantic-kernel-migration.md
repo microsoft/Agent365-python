@@ -1,11 +1,12 @@
 # Migrate the Agent 365 Python Semantic Kernel connector to Agent Framework
 
-Python v3 no longer ships `microsoft-agents-a365-tooling-extensions-semantickernel`.
-There is no v3 wheel or replacement under its old import path. This
+The stable Python v3 release does not ship
+`microsoft-agents-a365-tooling-extensions-semantickernel` or provide a
+replacement under its old import path. This
 decision is specific to the Agent 365 Python adapter, not Semantic Kernel
 itself or other language SDKs. For Azure AI Projects 2.x, the Semantic Kernel
 maintainers [recommend Microsoft Agent Framework](https://github.com/microsoft/semantic-kernel/issues/13646).
-Existing published connector releases remain available and unchanged
+Existing published connector releases, including v3 prereleases, remain available and unchanged
 ([historical changelog](changelogs/tooling-extensions-semantickernel.md)).
 This change does not uninstall a deployed application or migrate its data.
 

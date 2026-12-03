@@ -4,12 +4,14 @@ All notable changes to this package will be documented in this file.
 
 ## [Unreleased]
 
-### Fixed
+### Breaking changes (v3)
 
-- `McpToolRegistrationService.send_chat_history` now works with both Azure AI Agents
-  clients. With the sync `azure.ai.agents.AgentsClient` (the type it was annotated
-  with, and what `AIProjectClient.agents` returns), it used `async for` on the sync
-  pager and always returned a failed `OperationResult`. It now reads a sync client's
-  messages in a worker thread, so the event loop isn't blocked, and keeps using
-  `async for` with the async `azure.ai.agents.aio.AgentsClient`. The `agents_client`
-  annotation now accepts either client.
+- Replaced Projects 1.x/classic agents with Projects `>=2.11.0,<3` and OpenAI
+  conversations/responses. `add_tool_servers_to_agent` now raises with migration guidance.
+- Provision a named prompt version once with `provision_agent`, or select an existing version.
+  `create_response` uses a signed-in user's Foundry OBO credential and verified
+  `UserEntraToken` connections. It returns an OpenAI `Response`, not MCP bearer headers.
+  Caller tools are preserved; unverified MCP routes fail closed.
+- `send_chat_history` now takes a sync/async OpenAI client and conversation ID.
+  Classic threads, runs and messages are not migrated automatically. See the
+  [setup, migration example and live-tenant gate](README.md).
