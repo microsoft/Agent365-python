@@ -60,8 +60,8 @@ class McpToolRegistrationService:
             )
 
             service = McpToolRegistrationService()
-            await service.add_tool_servers_to_agent(
-                project_client, auth, "agentic", turn_context
+            result = await service.send_chat_history(
+                project_client.agents, thread_id, turn_context
             )
     """
 
@@ -102,10 +102,11 @@ class McpToolRegistrationService:
         """
         Adds MCP tool servers to an Azure Foundry agent.
 
-        Discovers the MCP servers for the current turn and updates the Azure AI Foundry agent
-        definition with an ``McpTool`` for each server, including its Authorization header.
-        The headers carry the token from this call, so the agent definition keeps using that
-        token until this method is called again.
+        Calls ``agents.update_agent()`` using the Agent 365 identity (an empty ID in
+        development) and replaces the tool list with the discovered MCP tools. An empty
+        discovery result can clear existing tools. This method does not create a run
+        or return run resources. Supply MCP authorization headers in ``tool_resources``
+        when creating each Foundry run; they are not persisted on the agent.
 
         Args:
             project_client (azure.ai.projects.AIProjectClient): The Azure Foundry project
@@ -399,9 +400,10 @@ class McpToolRegistrationService:
                 from azure.ai.agents.aio import AgentsClient
                 from azure.identity.aio import DefaultAzureCredential
 
-                client = AgentsClient(endpoint, credential=DefaultAzureCredential())
-                service = McpToolRegistrationService()
-                result = await service.send_chat_history(client, thread_id, turn_context)
+                async with DefaultAzureCredential() as credential:
+                    async with AgentsClient(endpoint, credential=credential) as client:
+                        service = McpToolRegistrationService()
+                        result = await service.send_chat_history(client, thread_id, turn_context)
         """
         # Input validation
         if agents_client is None:

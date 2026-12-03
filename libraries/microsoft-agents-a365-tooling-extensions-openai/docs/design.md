@@ -19,7 +19,7 @@ from microsoft_agents_a365.tooling.extensions.openai import McpToolRegistrationS
 
 service = McpToolRegistrationService()
 
-# Returns a clone of base_agent with this turn's MCP servers
+# Use the returned agent, whether its server list changed or not.
 agent = await service.add_tool_servers_to_agent(
     agent=base_agent,
     auth=auth,
@@ -41,7 +41,7 @@ McpToolRegistrationService.add_tool_servers_to_agent()
        │
        ├── Reuse or close MCP servers attached by an earlier call
        ├── Connect an MCPServerStreamableHttp for each new server
-       └── Return agent.clone(mcp_servers=[...])
+       └── Return a clone with updated servers, or the agent if no update is needed
        │
        ▼
 OpenAI Agents SDK Runner.run(agent, ...)
@@ -64,8 +64,8 @@ is still connected and its URL and headers, including the token, are identical t
 turn's. Every other server from an earlier call is closed, including when the call fails or is
 cancelled, so an agent from an earlier turn can no longer call MCP servers with that turn's token.
 Servers this call connected are also closed if it fails or is cancelled. Servers you configure on
-the agent yourself are kept as-is, and the returned agent is a `clone()` of the one passed in, so
-its other settings are preserved. When the call fails or is cancelled, the servers it closed are
+the agent yourself are kept as-is. The method clones the agent when the server list needs an
+update; otherwise it can return the original agent. When the call fails or is cancelled, the servers it closed are
 also removed from the agent passed in, by assigning it a new `mcp_servers` list (clones made with
 `clone()` share the old list, which is left unchanged), so that agent can still run without them.
 

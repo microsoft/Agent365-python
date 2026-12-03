@@ -79,15 +79,9 @@ name isn't a valid plugin name, is closed too.
 
 ### Per-turn usage
 
-```python
-service = McpToolRegistrationService()
-kernel = base_kernel.clone()
-try:
-    await service.add_tool_servers_to_agent(kernel, auth, "agentic", turn_context)
-    result = await kernel.invoke_prompt(user_message)
-finally:
-    await service.cleanup_connections()
-```
+The [per-turn example](../README.md) clones the kernel, registers the tools, and enables
+automatic function choice on its chat service. It passes user input as a `ChatHistory`
+user message, not as a prompt template, and closes the turn's plugins in `finally`.
 
 One kernel, or `Kernel.clone()` copies of a kernel that the service added plugins to, must not be
 shared by turns that run at the same time: each call replaces those plugins and closes the ones it

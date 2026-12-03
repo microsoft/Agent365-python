@@ -18,8 +18,8 @@ All notable changes to this package will be documented in this file.
 
 - Reference documentation: docstrings use fully qualified cross-references, and code samples use
   `code-block` directives instead of `>>>` prompts so they render correctly on Microsoft Learn.
-- Fixed the `McpToolRegistrationService` class example, which called
-  `add_tool_servers_to_agent` with the wrong arguments and without `await`.
+- The `McpToolRegistrationService` class example shows how to send chat history with the
+  project client's agents client.
 - The README describes how `add_tool_servers_to_agent` updates the Azure AI Foundry agent
   definition on each call, links `SUPPORT.md`, and uses absolute links so they work on PyPI. The
   design document no longer describes a nonexistent `register_tools()` method.

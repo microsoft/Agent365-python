@@ -14,19 +14,9 @@ platform for real-time threat protection.
 
 The main service for registering MCP tools with Azure AI Foundry agents.
 
-```python
-from microsoft_agents_a365.tooling.extensions.azureaifoundry import McpToolRegistrationService
-
-service = McpToolRegistrationService()
-
-# Updates the Azure AI Foundry agent definition with this turn's MCP tools
-await service.add_tool_servers_to_agent(
-    project_client=project_client,
-    auth=auth,
-    auth_handler_name="agentic",
-    context=turn_context,
-)
-```
+The registration helper uses the Agent 365 identity as the update target (an empty ID
+in development); it doesn't accept a separate Foundry agent ID. It sends a replacement
+tool list, even when discovery returns no tools. It doesn't preserve unrelated tools.
 
 ### Integration Flow
 
@@ -47,9 +37,11 @@ McpToolRegistrationService.add_tool_servers_to_agent()
 Azure AI Foundry Agent with MCP tools
 ```
 
-Each tool's Authorization header carries the token from the call that created it, so the agent
-definition keeps using that token until `add_tool_servers_to_agent` is called again. The MCP tools
-run in Azure AI Foundry, so the service holds no MCP connections and has no cleanup method.
+The update is not a run. Foundry classic accepts MCP headers in `tool_resources` for each
+run and does not persist them on the agent. The caller must supply those resources when
+creating the run; the registration helper does not return them. See the
+[Foundry MCP contract](https://learn.microsoft.com/azure/foundry-classic/agents/how-to/tools-classic/model-context-protocol#how-it-works).
+The MCP tools run in Foundry, so the adapter holds no MCP connections and has no cleanup method.
 
 ### Chat History API
 

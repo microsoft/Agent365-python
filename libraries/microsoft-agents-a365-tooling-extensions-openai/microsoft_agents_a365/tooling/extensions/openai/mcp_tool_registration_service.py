@@ -329,7 +329,8 @@ class McpToolRegistrationService:
 
         Returns:
             A copy of the agent with this turn's MCP servers, or the agent passed in if it
-            already holds exactly this turn's servers in a list that this method returned.
+            its server list needs no update. This includes an agent with no MCP servers
+            when none are discovered or connected.
 
         Example:
             .. code-block:: python

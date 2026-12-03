@@ -84,7 +84,7 @@ For each MCP server configuration:
 
 ```python
 http_client = httpx.AsyncClient(
-    headers={**base_headers, **config.headers},  # User-Agent plus per-server Authorization
+    headers={**base_headers, **(config.headers or {})},  # Include server headers when provided
     timeout=MCP_HTTP_CLIENT_TIMEOUT_SECONDS,
 )
 mcp_tool = MCPStreamableHTTPTool(

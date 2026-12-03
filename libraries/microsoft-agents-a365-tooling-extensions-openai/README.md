@@ -35,7 +35,7 @@ async def run_turn(base_agent, auth, turn_context, user_message):
         await service.cleanup_all_servers()
 ```
 
-- Build each turn's agent from a base agent that doesn't hold servers from this method. The method returns a `clone()` of the agent with the turn's MCP servers; use the returned agent only for that turn.
+- Start with a base agent that doesn't hold servers from this method. Use the returned agent for the turn: it can be the original if its server list needs no changes. Clone the base yourself before applying turn-specific settings.
 - Turns that run at the same time must not share a returned agent or its clones, because each call closes the servers it replaces.
 - Servers from an earlier call are reused only when they're still connected and their URL and headers, including the token, are unchanged. Every other server from an earlier call is closed.
 

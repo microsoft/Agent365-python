@@ -15,18 +15,11 @@ pip install microsoft-agents-a365-tooling-extensions-azureaifoundry
 
 For usage examples and detailed documentation, see the [Tooling documentation](https://learn.microsoft.com/microsoft-agent-365/developer/tooling?tabs=python) on Microsoft Learn.
 
-### Add MCP tool servers on each turn (3.0 API)
+### MCP registration and run credentials (3.0 API)
 
-`add_tool_servers_to_agent` discovers the MCP servers for the current turn and updates the Azure AI Foundry agent definition, through `project_client.agents.update_agent()`, with an MCP tool for each server. Each tool's Authorization header carries the token from that call, so the agent definition keeps using that token until you call the method again:
+`add_tool_servers_to_agent` calls `project_client.agents.update_agent()` with the Agent 365 identity (an empty ID in development), not a separately supplied Foundry agent ID. The call replaces the tool list rather than appending to it; if discovery returns no tools it can clear existing tools. Don't use it on an agent whose other tools must be preserved.
 
-```python
-from microsoft_agents_a365.tooling.extensions.azureaifoundry import McpToolRegistrationService
-
-service = McpToolRegistrationService()
-await service.add_tool_servers_to_agent(project_client, auth, "agentic", turn_context)
-```
-
-The MCP tools run in Azure AI Foundry, so this service doesn't hold MCP connections and has no cleanup method.
+Updating an agent does **not** authenticate a run. In Foundry classic, pass the caller's MCP headers in `tool_resources` when creating each run for the intended Foundry agent. The adapter does not create that run or return its resources. See [Connect an MCP server to Foundry Agent Service](https://learn.microsoft.com/azure/foundry-classic/agents/how-to/tools-classic/model-context-protocol#how-it-works). Foundry hosts the MCP connections; the adapter has no cleanup method.
 
 ## Support
 

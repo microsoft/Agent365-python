@@ -453,6 +453,11 @@ class McpToolRegistrationService:
                 from microsoft_agents_a365.tooling.extensions.semantickernel import (
                     McpToolRegistrationService,
                 )
+                from semantic_kernel.connectors.ai import FunctionChoiceBehavior
+                from semantic_kernel.connectors.ai.chat_completion_client_base import (
+                    ChatCompletionClientBase,
+                )
+                from semantic_kernel.contents import ChatHistory
 
                 # Create a new service and kernel for each turn.
                 service = McpToolRegistrationService()
@@ -461,7 +466,12 @@ class McpToolRegistrationService:
                     await service.add_tool_servers_to_agent(
                         kernel, auth, "agentic", turn_context
                     )
-                    result = await kernel.invoke_prompt(user_message)
+                    chat = kernel.get_service(type=ChatCompletionClientBase)
+                    settings = kernel.get_prompt_execution_settings_from_service_id(chat.service_id)
+                    settings.function_choice_behavior = FunctionChoiceBehavior.Auto()
+                    history = ChatHistory()
+                    history.add_user_message(user_message)
+                    result = await chat.get_chat_message_content(history, settings, kernel=kernel)
                 finally:
                     await service.cleanup_connections()
         """
