@@ -70,7 +70,7 @@ RawAgent with MCP tools
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `chat_client` | `OpenAIChatClient \| AzureOpenAIChatClient` | The LLM client |
+| `chat_client` | `OpenAIChatClient` | Agent Framework chat client for OpenAI or Azure OpenAI |
 | `agent_instructions` | `str` | Agent behavior instructions |
 | `initial_tools` | `List[object]` | Non-MCP tools to include |
 | `auth` | `Authorization` | Auth context for token exchange |
@@ -194,7 +194,10 @@ microsoft_agents_a365/tooling/extensions/agentframework/
 
 ## Dependencies
 
-- `agent-framework` - Microsoft Agent Framework
+- `agent-framework-core` - Agent Framework agents, sessions, and MCP tools
+- `agent-framework-openai` - Provides `agent_framework.openai.OpenAIChatClient`
 - `httpx` - HTTP clients for the MCP tools
 - `microsoft-agents-a365-tooling` - Core tooling service
-- `microsoft-agents-a365-runtime` - Utility functions
+- `microsoft-agents-a365-runtime` - Utility functions installed through `microsoft-agents-a365-tooling`
+
+See the [package manifest](../pyproject.toml) for the full list of direct dependencies.
