@@ -7,6 +7,7 @@ import asyncio
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Literal
 from uuid import UUID
 
 from azure.ai.projects import AIProjectClient
@@ -141,30 +142,66 @@ async def verified_tools(project: Project, connections: Bindings, tenant: str) -
     return result
 
 
-def _reject_inline_auth(value: object) -> None:
+_INLINE_AUTH_KEYS = {
+    "tool_resources",
+    "authorization",
+    "headers",
+    "domain_secrets",
+    "api_key",
+    "access_token",
+    "credentials",
+}
+_NAMED_SCHEMAS = {"properties", "$defs", "definitions", "patternProperties", "dependentSchemas"}
+_SUBSCHEMAS = {
+    "items",
+    "prefixItems",
+    "contains",
+    "additionalProperties",
+    "additionalItems",
+    "unevaluatedProperties",
+    "unevaluatedItems",
+    "propertyNames",
+    "contentSchema",
+    "allOf",
+    "anyOf",
+    "oneOf",
+    "not",
+    "if",
+    "then",
+    "else",
+}
+_AuthContext = Literal["model", "schema", "auth_schema", "data"]
+
+
+def _reject_inline_auth(value: object, context: _AuthContext = "model") -> None:
     """Projects models preserve unknown wire fields, including classic tool_resources."""
     if isinstance(value, list):
         for element in value:
-            _reject_inline_auth(element)
+            _reject_inline_auth(element, context)
     if not isinstance(value, Mapping):
         return
+    in_schema = context in ("schema", "auth_schema")
     for key, child in value.items():
-        if key in {
-            "tool_resources",
-            "authorization",
-            "headers",
-            "domain_secrets",
-            "api_key",
-            "access_token",
-            "credentials",
-        }:
+        if key in _INLINE_AUTH_KEYS:
             raise ValueError("Inline credentials and classic tool resources are not supported")
-        if key == "properties" and isinstance(child, Mapping):
-            # JSON Schema parameter names are not configuration fields.
-            for schema in child.values():
-                _reject_inline_auth(schema)
+        if context == "auth_schema" and key in {"default", "const", "enum", "examples"}:
+            if child is not None and not isinstance(child, bool):
+                raise ValueError("Do not embed literal values in credential-named schemas")
+        if isinstance(child, Mapping) and (
+            (context == "model" and key == "properties") or (in_schema and key in _NAMED_SCHEMAS)
+        ):
+            for name, declaration in child.items():
+                if in_schema and not isinstance(declaration, (Mapping, bool)):
+                    raise ValueError("Expected a JSON Schema declaration")
+                # Previously only property names were exempt. Don't let newly accepted
+                # definition names become storage for literal tokens.
+                guarded = in_schema and key != "properties" and name in _INLINE_AUTH_KEYS
+                _reject_inline_auth(declaration, "auth_schema" if guarded else context)
+        elif in_schema and key not in _SUBSCHEMAS:
+            # Defaults, examples and other annotations are literal data, not more declarations.
+            _reject_inline_auth(child, "data")
         else:
-            _reject_inline_auth(child)
+            _reject_inline_auth(child, context)
 
 
 def missing_tools(definition: AgentDefinition, verified: list[_Binding]) -> list[MCPTool]:
@@ -173,7 +210,13 @@ def missing_tools(definition: AgentDefinition, verified: list[_Binding]) -> list
         raise ValueError("A prompt agent definition with an explicit model deployment is required")
     if definition.structured_inputs:
         raise ValueError("Structured inputs are not supported for delegated prompt agents")
-    _reject_inline_auth(definition.as_dict())
+    fields = definition.as_dict()
+    for tool in fields.get("tools") or ():
+        if tool.get("type") == "function":
+            # Only these Projects function-tool fields are JSON Schema documents.
+            for key in ("parameters", "output_schema"):
+                _reject_inline_auth(tool.pop(key, None), "schema")
+    _reject_inline_auth(fields)
     missing = verified.copy()
     labels: set[str] = set()
     for tool in definition.tools or ():

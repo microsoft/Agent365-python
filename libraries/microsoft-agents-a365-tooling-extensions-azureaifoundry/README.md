@@ -107,6 +107,11 @@ async def turn(validated_user_assertion, text, conversation_id=None):
 Invoke `provision()` only at deployment. Alternatively, supply an already provisioned version
 with matching connection-backed MCP tools. Caller-defined non-MCP tools, tool filters, labels
 and approval settings are preserved. New MCP tools use Foundry's default approval policy.
+In function parameter and output schemas, names such as `headers` in `properties` or `$defs`
+are declarations, not inline credentials. Defaults and examples are stored in the agent
+version: do not put credentials there. Credential-shaped objects in those values are rejected.
+For credential-named definitions in `$defs`, omit literal defaults and examples; only
+boolean or null literals are unambiguous.
 The Foundry agent name is **not** the Agent 365 application identity GUID.
 
 For each turn, validate the incoming user assertion for your app and bind the conversation ID

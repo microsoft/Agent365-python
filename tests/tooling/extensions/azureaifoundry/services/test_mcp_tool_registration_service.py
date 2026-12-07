@@ -204,6 +204,56 @@ async def test_already_provisioned_version_with_custom_label_and_connection_id()
     assert wire.definition["tools"][0]["allowed_tools"] == ["read_mail"]
 
 
+async def test_function_schema_names_and_nonsecret_defaults_survive_a_round_trip() -> None:
+    wire = Wire()
+    schema = {
+        "type": "object",
+        "$defs": {"credentials": {"type": "boolean", "default": False}},
+        "properties": {"headers": {"$ref": "#/$defs/credentials"}},
+    }
+    tool = FunctionTool(name="describe", parameters=schema, output_schema=schema, strict=False)
+    await wire.service.provision_agent(
+        wire.project,
+        agent_name="my-agent",
+        definition=PromptAgentDefinition(model="deployment", tools=[tool]),
+        tenant_id=TENANT,
+        connections={"mail": wire.server},
+    )
+    saved = wire.definition["tools"][0]
+    assert saved["parameters"] == saved["output_schema"] == schema
+    assert (await wire.invoke(wire.user("signed-in"))).id == "resp_1"
+
+
+@pytest.mark.parametrize(
+    "schema",
+    [
+        {"default": {"properties": {"access_token": "synthetic-only"}}},
+        {"examples": [{"headers": {"Authorization": "synthetic-only"}}]},
+        {"$defs": {"access_token": {"type": "string", "default": "synthetic-only"}}},
+    ],
+)
+async def test_function_schema_literals_cannot_contain_inline_auth(
+    schema: dict[str, object],
+) -> None:
+    wire = Wire()
+    tool = FunctionTool(name="describe", parameters=schema, strict=False)
+    with pytest.raises(ValueError, match="Inline credentials|credential-named schemas"):
+        await wire.service.provision_agent(
+            wire.project,
+            agent_name="my-agent",
+            definition=PromptAgentDefinition(model="deployment", tools=[tool]),
+            tenant_id=TENANT,
+            connections={"mail": wire.server},
+        )
+    wire.definition["tools"].append(tool.as_dict())
+    user = wire.user("not-used")
+    with pytest.raises(ValueError, match="Inline credentials|credential-named schemas"):
+        await wire.invoke(user)
+    assert all(method == "GET" for method, _, _ in wire.management)
+    assert not wire.invocations
+    user.get_token.assert_not_called()
+
+
 @pytest.mark.parametrize(
     ("field", "value"),
     [
