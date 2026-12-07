@@ -208,8 +208,11 @@ async def test_function_schema_names_and_nonsecret_defaults_survive_a_round_trip
     wire = Wire()
     schema = {
         "type": "object",
-        "$defs": {"credentials": {"type": "boolean", "default": False}},
-        "properties": {"headers": {"$ref": "#/$defs/credentials"}},
+        "$defs": {"credentials": {"type": "boolean", "default": False, "example": True}},
+        "properties": {
+            "headers": {"$ref": "#/$defs/credentials"},
+            "format": {"type": "string", "example": "summary"},
+        },
     }
     tool = FunctionTool(name="describe", parameters=schema, output_schema=schema, strict=False)
     await wire.service.provision_agent(
@@ -230,6 +233,17 @@ async def test_function_schema_names_and_nonsecret_defaults_survive_a_round_trip
         {"default": {"properties": {"access_token": "synthetic-only"}}},
         {"examples": [{"headers": {"Authorization": "synthetic-only"}}]},
         {"$defs": {"access_token": {"type": "string", "default": "synthetic-only"}}},
+        {"$defs": {"access_token": {"type": "string", "example": "synthetic-only"}}},
+        {
+            "$defs": {
+                "headers": {
+                    "type": "object",
+                    "properties": {
+                        "Authorization": {"type": "string", "example": "synthetic-only"}
+                    },
+                }
+            }
+        },
     ],
 )
 async def test_function_schema_literals_cannot_contain_inline_auth(

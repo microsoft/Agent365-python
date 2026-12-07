@@ -184,7 +184,7 @@ def _reject_inline_auth(value: object, context: _AuthContext = "model") -> None:
     for key, child in value.items():
         if key in _INLINE_AUTH_KEYS:
             raise ValueError("Inline credentials and classic tool resources are not supported")
-        if context == "auth_schema" and key in {"default", "const", "enum", "examples"}:
+        if context == "auth_schema" and key in {"default", "const", "enum", "example", "examples"}:
             if child is not None and not isinstance(child, bool):
                 raise ValueError("Do not embed literal values in credential-named schemas")
         if isinstance(child, Mapping) and (

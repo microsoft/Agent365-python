@@ -110,8 +110,8 @@ and approval settings are preserved. New MCP tools use Foundry's default approva
 In function parameter and output schemas, names such as `headers` in `properties` or `$defs`
 are declarations, not inline credentials. Defaults and examples are stored in the agent
 version: do not put credentials there. Credential-shaped objects in those values are rejected.
-For credential-named definitions in `$defs`, omit literal defaults and examples; only
-boolean or null literals are unambiguous.
+For credential-named definitions in `$defs`, omit literal defaults and examples, including
+OpenAPI `example` and JSON Schema `examples`. Only boolean or null literals are unambiguous.
 The Foundry agent name is **not** the Agent 365 application identity GUID.
 
 For each turn, validate the incoming user assertion for your app and bind the conversation ID
