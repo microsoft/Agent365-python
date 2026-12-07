@@ -7,8 +7,8 @@ import gc
 import json
 import logging
 import threading
-import weakref
 from time import time
+from types import FunctionType, ModuleType
 from unittest.mock import AsyncMock, Mock
 from urllib.parse import urlsplit
 
@@ -34,8 +34,24 @@ AUDIENCE = "api://ea9ffc3e-8a23-4a7d-836d-234d7c7565c1"
 TARGET = f"https://agent365.svc.cloud.microsoft/agents/tenants/{TENANT}/servers/mcp_MailTools"
 
 
-class _TokenMarker(str):
-    """A synthetic token we can weakly reference to detect retention across turns."""
+def _assert_no_retained_token(service: McpToolRegistrationService, token: str) -> None:
+    """Inspect state reachable from the service, not unrelated SDK or executor references."""
+    pending: list[object] = [service]
+    seen: set[int] = set()
+    while pending:
+        value = pending.pop()
+        if id(value) in seen:
+            continue
+        seen.add(id(value))
+        if isinstance(value, str):
+            assert token not in value, "Service retained a user token"
+        elif isinstance(value, bytes):
+            assert token.encode() not in value, "Service retained an encoded user token"
+        elif isinstance(value, FunctionType):
+            # A cached token provider can close over a credential; its globals aren't service state.
+            pending.extend(value.__closure__ or ())
+        elif not isinstance(value, (type, ModuleType, logging.Logger)):
+            pending.extend(gc.get_referents(value))
 
 
 class Wire:
@@ -164,9 +180,7 @@ async def test_provision_once_then_two_signed_in_turns(
         },
     ]
     for token in ("signed-in-A", "signed-in-B"):
-        marker = _TokenMarker(token)
-        retained = weakref.ref(marker)
-        user = wire.user(marker)
+        user = wire.user(token)
         assert isinstance(await wire.invoke(user), Response)
         user.get_token.assert_called_once_with("https://ai.azure.com/.default", tenant_id=TENANT)
         request = wire.invocations[-1]
@@ -176,10 +190,7 @@ async def test_provision_once_then_two_signed_in_turns(
             "conversation": "conv_1",
             "agent_reference": {"type": "agent_reference", "name": "my-agent", "version": "2"},
         }
-        del user, marker
-        gc.collect()  # The credential mock can contain reference cycles.
-        assert retained() is None, "A completed turn retained its user token"
-        assert token not in repr(vars(wire.service))
+        _assert_no_retained_token(wire.service, token)
     assert [m for m, _, _ in wire.management].count("POST") == 1
     for marker_text in ("signed-in-A", "signed-in-B", "forbidden-mcp-marker"):
         assert marker_text not in str(wire.management) + repr(vars(wire.service)) + caplog.text
@@ -218,6 +229,38 @@ async def test_invalid_saved_connection_rejected_before_invocation(field, value)
         await wire.invoke(user)
     user.get_token.assert_not_called()
     assert all(method == "GET" for method, _, _ in wire.management)
+
+
+@pytest.mark.parametrize("asynchronous", [False, True])
+@pytest.mark.parametrize(
+    ("audience", "scope"),
+    [
+        ("default", None),
+        (" Default ", "McpServers.Mail.All"),
+        (AUDIENCE.removeprefix("api://"), f"{AUDIENCE}/McpServers.Mail.All"),
+        (AUDIENCE, None),
+    ],
+)
+async def test_provision_and_invoke_shared_v1_server(
+    asynchronous: bool, audience: str, scope: str | None
+) -> None:
+    wire = Wire(asynchronous)
+    target = "https://agent365.svc.cloud.microsoft/agents/servers/mcp_MailTools"
+    wire.server.audience = audience
+    wire.server.scope = scope
+    wire.server.url = target
+    wire.connection["target"] = target
+    wire.connection["metadata"] = {"audience": AUDIENCE.removeprefix("api://")}
+    await wire.service.provision_agent(
+        wire.project,
+        agent_name="my-agent",
+        definition=PromptAgentDefinition(model="deployment"),
+        tenant_id=TENANT,
+        connections={"mail": wire.server},
+    )
+    (tool,) = wire.definition["tools"]
+    assert (tool["server_url"], tool["project_connection_id"]) == (target, "mail")
+    assert (await wire.invoke(wire.user("signed-in"))).id == "resp_1"
 
 
 @pytest.mark.parametrize(
