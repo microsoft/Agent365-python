@@ -144,7 +144,7 @@ class Wire:
             agent_version="2",
             input=overrides.get("input", "hello"),
             conversation_id="conv_1",
-            tenant_id=TENANT,
+            tenant_id=overrides.get("tenant_id", TENANT),
             connections={"mail": self.server},
             user_credential=user,
         )
@@ -293,8 +293,10 @@ async def test_function_schema_literals_cannot_contain_inline_auth(
     "saved_target",
     [
         TARGET + "?redirect=1",
-        TARGET.replace(TENANT, "another-tenant"),
+        TARGET.replace(TENANT, TENANT[:-1] + "2"),
         TARGET.replace("mcp_MailTools", "mcp_CalendarTools"),
+        TARGET.replace("mcp_MailTools", "mcp_mailtools"),
+        TARGET.replace("/servers/", "/Servers/"),
         TARGET.replace(".microsoft/", ".microsoft.invalid/"),
     ],
 )
@@ -341,6 +343,29 @@ async def test_invalid_saved_connection_rejected_before_invocation(field, value)
         await wire.invoke(user)
     user.get_token.assert_not_called()
     assert all(method == "GET" for method, _, _ in wire.management)
+
+
+@pytest.mark.parametrize("configured_tenant", [TENANT.upper(), TENANT])
+async def test_only_tenant_guid_case_is_ignored_in_scoped_target(configured_tenant: str) -> None:
+    wire = Wire()
+    wire.server.url = TARGET.replace(TENANT, configured_tenant)
+    saved_target = TARGET.replace(TENANT, TENANT.upper())
+    wire.connection["target"] = saved_target
+    await wire.service.provision_agent(
+        wire.project,
+        agent_name="my-agent",
+        definition=PromptAgentDefinition(model="deployment"),
+        tenant_id=configured_tenant,
+        connections={"mail": wire.server},
+    )
+    (tool,) = wire.definition["tools"]
+    assert tool["server_url"] == saved_target
+
+    # The saved connection may report the same GUID in lowercase on a later read.
+    wire.connection["target"] = TARGET
+    user = wire.user("signed-in")
+    assert (await wire.invoke(user, tenant_id=configured_tenant)).id == "resp_1"
+    user.get_token.assert_called_once_with("https://ai.azure.com/.default", tenant_id=TENANT)
 
 
 @pytest.mark.parametrize("asynchronous", [False, True])

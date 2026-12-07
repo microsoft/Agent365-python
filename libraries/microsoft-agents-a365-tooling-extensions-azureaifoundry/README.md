@@ -43,7 +43,8 @@ pip install microsoft-agents-a365-tooling-extensions-azureaifoundry
 
 The adapter checks the saved connection (without reading secrets) before provisioning **and**
 before invoking. Its target must match the selected production URL, server ID and, for
-`/agents/tenants/{tenant}/servers/...`, the configured tenant. The shared
+`/agents/tenants/{tenant}/servers/...`, the configured tenant. Only the tenant GUID is
+compared case-insensitively; the host and server path must keep their exact spelling. The shared
 `/agents/servers/{server}` form is also accepted; the OBO exchange still targets the specific
 tenant. Known [workload/scope pairs](https://learn.microsoft.com/azure/foundry/agents/how-to/configure-user-delegation#use-supported-scopes)
 are Mail, Calendar, Teams, User, Copilot, Word, OneDrive and SharePoint. These workload-specific
@@ -67,7 +68,7 @@ from azure.identity.aio import DefaultAzureCredential, OnBehalfOfCredential
 from microsoft_agents_a365.tooling.extensions.azureaifoundry import McpToolRegistrationService
 from microsoft_agents_a365.tooling.models import MCPServerConfig
 
-tenant = os.environ["AZURE_TENANT_ID"]  # trusted application configuration
+tenant = os.environ["AZURE_TENANT_ID"].lower()  # trusted tenant GUID
 endpoint = os.environ["FOUNDRY_PROJECT_ENDPOINT"]
 mail_url = f"https://agent365.svc.cloud.microsoft/agents/tenants/{tenant}/servers/mcp_MailTools"
 bindings = {"delegated-mail": MCPServerConfig("mcp_MailTools", "mail", url=mail_url)}

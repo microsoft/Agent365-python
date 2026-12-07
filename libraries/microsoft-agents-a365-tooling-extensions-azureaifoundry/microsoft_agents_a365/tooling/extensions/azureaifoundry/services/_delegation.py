@@ -67,6 +67,20 @@ def validate_project(project: Project) -> None:
         raise ValueError("A public Azure Foundry project endpoint is required")
 
 
+_TARGET_ROOT = "https://agent365.svc.cloud.microsoft/agents"
+
+
+def _target_key(url: str) -> str:
+    """Compare tenant GUID casing without rewriting the URL sent to Foundry."""
+    target = url.removesuffix("/")
+    prefix = f"{_TARGET_ROOT}/tenants/"
+    if target.startswith(prefix):
+        guid, separator, route = target[len(prefix) :].partition("/")
+        if separator and guid.isascii():
+            return f"{prefix}{guid.lower()}/{route}"
+    return target
+
+
 def _validate_connection(
     name: str, server: MCPServerConfig, saved: Connection, tenant: str
 ) -> _Binding:
@@ -82,14 +96,15 @@ def _validate_connection(
     ):
         raise ValueError("Unsupported MCP audience or delegated scope")
 
-    root = "https://agent365.svc.cloud.microsoft/agents"
-    targets = {f"{root}/servers/{label}", f"{root}/tenants/{tenant}/servers/{label}"}
-    # Compare complete URLs. Do not normalize userinfo, escapes, ports, query or path segments.
+    targets = {
+        f"{_TARGET_ROOT}/servers/{label}",
+        f"{_TARGET_ROOT}/tenants/{tenant}/servers/{label}",
+    }
+    selected = _target_key(server.url) if isinstance(server.url, str) else None
     if (
-        not isinstance(server.url, str)
-        or server.url.removesuffix("/") not in targets
+        selected not in targets
         or not isinstance(saved.target, str)
-        or saved.target.removesuffix("/") != server.url.removesuffix("/")
+        or _target_key(saved.target) != selected
     ):
         raise ValueError("Saved connection target must match the selected production server/tenant")
     if (
@@ -258,7 +273,7 @@ def missing_tools(definition: AgentDefinition, verified: list[_Binding]) -> list
             expected is None
             or not tool.server_label
             or tool.server_label in labels
-            or (tool.server_url or "").removesuffix("/") != expected.target.removesuffix("/")
+            or _target_key(tool.server_url or "") != _target_key(expected.target)
             or any(key in tool for key in ("authorization", "headers", "connector_id", "tunnel_id"))
         ):
             raise ValueError("Every MCP tool must use only its verified saved connection")
