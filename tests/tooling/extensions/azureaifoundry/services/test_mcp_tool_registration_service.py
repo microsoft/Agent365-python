@@ -287,12 +287,39 @@ async def test_function_schema_literals_cannot_contain_inline_auth(
 
 
 @pytest.mark.parametrize(
+    "saved_target",
+    [
+        TARGET + "?redirect=1",
+        TARGET.replace(TENANT, "another-tenant"),
+        TARGET.replace("mcp_MailTools", "mcp_CalendarTools"),
+        TARGET.replace(".microsoft/", ".microsoft.invalid/"),
+    ],
+)
+async def test_saved_target_mismatch_rejected_before_version_write_or_invocation(
+    saved_target: str,
+) -> None:
+    wire = Wire()
+    wire.connection["target"] = saved_target
+    expected_error = "Saved connection target must match the selected production server/tenant"
+    with pytest.raises(ValueError, match=expected_error):
+        await wire.service.provision_agent(
+            wire.project,
+            agent_name="my-agent",
+            definition=PromptAgentDefinition(model="deployment"),
+            tenant_id=TENANT,
+            connections={"mail": wire.server},
+        )
+    user = wire.user("not-used")
+    with pytest.raises(ValueError, match=expected_error):
+        await wire.invoke(user)
+    assert all(method == "GET" for method, _, _ in wire.management)
+    assert not wire.invocations
+    user.get_token.assert_not_called()
+
+
+@pytest.mark.parametrize(
     ("field", "value"),
     [
-        ("target", TARGET + "?redirect=1"),
-        ("target", TARGET.replace(TENANT, "another-tenant")),
-        ("target", TARGET.replace("mcp_MailTools", "mcp_CalendarTools")),
-        ("target", TARGET.replace(".microsoft/", ".microsoft.invalid/")),
         ("type", "ApiKey"),
         ("name", "different"),
         ("credentials", {"type": "AAD"}),
