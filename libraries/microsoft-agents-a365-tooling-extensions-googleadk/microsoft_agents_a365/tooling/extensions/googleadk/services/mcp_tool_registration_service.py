@@ -145,7 +145,11 @@ class McpToolRegistrationService:
     Provides MCP tool registration services for Google ADK agents.
 
     This service handles registration and management of MCP (Model Context Protocol)
-    tool servers with Google ADK agents.
+    tool servers with Google ADK agents. Create a new service for each turn: call
+    :meth:`microsoft_agents_a365.tooling.extensions.googleadk.services.mcp_tool_registration_service.McpToolRegistrationService.add_tool_servers_to_agent`
+    to add that turn's MCP toolsets to the turn's agent, and call
+    :meth:`microsoft_agents_a365.tooling.extensions.googleadk.services.mcp_tool_registration_service.McpToolRegistrationService.cleanup`
+    in a ``finally`` block when the turn ends.
     """
 
     _orchestrator_name: str = "GoogleADK"
@@ -197,28 +201,48 @@ class McpToolRegistrationService:
         are copied into, for example by ``clone()`` after this call, doesn't keep them open, so
         clone the base agent before calling this method rather than after.
 
+        Args:
+            agent: The Google ADK ``Agent`` to add this turn's MCP toolsets to. It's modified
+                in place, so give each turn its own agent.
+            auth: :class:`microsoft_agents.hosting.core.app.oauth.authorization.Authorization`
+                used to exchange the caller's token for MCP platform access and for each
+                server's audience.
+            auth_handler_name: Name of the authorization handler.
+            context: :class:`microsoft_agents.hosting.core.turn_context.TurnContext` for the
+                current turn.
+            auth_token: Optional token for MCP server discovery. If it's not provided outside
+                a development environment, it's obtained by exchanging a token through
+                ``auth``.
+
+        Raises:
+            Exception: If token exchange or MCP server discovery fails. Toolsets from an
+                earlier call have already been removed from the agent at that point. A toolset
+                that can't be created is logged and skipped.
+
         Example:
             .. code-block:: python
 
+                from google.adk.runners import Runner
+                from microsoft_agents_a365.tooling.extensions.googleadk import (
+                    McpToolRegistrationService,
+                )
+
+                # Create a new service and agent for each turn.
                 service = McpToolRegistrationService()
                 agent = base_agent.clone()
                 try:
-                    await service.add_tool_servers_to_agent(agent, auth, "agentic", turn_context)
-                    async for event in Runner(agent=agent, ...).run_async(...):
+                    await service.add_tool_servers_to_agent(
+                        agent, auth, "agentic", turn_context
+                    )
+                    runner = Runner(
+                        app_name=app_name, agent=agent, session_service=session_service
+                    )
+                    async for event in runner.run_async(
+                        user_id=user_id, session_id=session_id, new_message=message
+                    ):
                         ...
                 finally:
                     await service.cleanup()
-
-        Args:
-            agent: The existing agent to add servers to.
-            auth: Authorization object used to exchange tokens for MCP server access.
-            auth_handler_name: Name of the authorization handler.
-            context: TurnContext object representing the current turn/session context.
-            auth_token: Authentication token to access the MCP servers.
-                       If not provided, will be obtained using `auth` and `context`.
-
-        Returns:
-            None
         """
         # Remove toolsets attached by an earlier call before anything here can fail. They carry
         # the headers of the turn that created them.
@@ -381,8 +405,8 @@ class McpToolRegistrationService:
         Also waits for the toolsets that later calls replaced to finish closing. Use one
         service per turn and call this in a ``finally`` block when the turn ends: it also
         closes toolsets that other turns using the same service are still working with.
-        Toolsets that are not closed this way are closed once the agent they were added to is
-        gone.
+        Errors while closing a toolset are logged instead of raised. Toolsets that aren't
+        closed this way are closed once the agent they were added to is gone.
         """
         try:
             toolsets, self._connected_servers = self._connected_servers, []

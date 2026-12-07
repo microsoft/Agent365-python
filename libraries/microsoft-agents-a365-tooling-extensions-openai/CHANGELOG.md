@@ -37,6 +37,15 @@ All notable changes to this package will be documented in this file.
 - `add_tool_servers_to_agent` now returns `agent.clone(...)`, so guardrails, handoffs, hooks, output
   type, and other agent settings are no longer dropped when MCP servers are added.
 
+### Documentation
+
+- Reference documentation: docstrings use fully qualified cross-references, and code samples use
+  `code-block` directives instead of `>>>` prompts so they render correctly on Microsoft Learn.
+- The README shows the per-turn pattern: a new `McpToolRegistrationService` for each turn,
+  `add_tool_servers_to_agent` on every turn, and `cleanup_all_servers()` in a `finally` block. The
+  design document no longer describes a nonexistent `get_function_definitions()` method.
+- The README links `SUPPORT.md`, and its links are absolute so they work on PyPI.
+
 ## [2.0.0] - 2026-10-20
 
 ### Security

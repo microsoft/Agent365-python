@@ -7,6 +7,9 @@ from .notification_types import NotificationTypes
 from .email_reference import EmailReference
 from .wpx_comment import WpxComment
 
+#: Type variable for the Pydantic model type that
+#: :meth:`microsoft_agents_a365.notifications.models.agent_notification_activity.AgentNotificationActivity.as_model`
+#: parses the activity value into.
 TModel = TypeVar("TModel")
 
 
@@ -19,13 +22,14 @@ class AgentNotificationActivity:
     time.
 
     Args:
-        activity: The Activity object to wrap. Must not be None.
+        activity: The :class:`microsoft_agents.activity.activity.Activity` object to wrap.
+            Must not be None.
 
     Raises:
         ValueError: If the activity parameter is None.
 
     Attributes:
-        activity: The underlying Activity object.
+        activity: The underlying :class:`microsoft_agents.activity.activity.Activity` object.
 
     Example:
         .. code-block:: python
@@ -121,8 +125,9 @@ class AgentNotificationActivity:
         """The parsed email reference entity, if present.
 
         Returns:
-            An EmailReference object if an email notification entity was found and
-            successfully parsed, otherwise None.
+            A :class:`microsoft_agents_a365.notifications.models.email_reference.EmailReference`
+            object if an email notification entity was found and successfully parsed,
+            otherwise None.
         """
         return self._email
 
@@ -131,8 +136,8 @@ class AgentNotificationActivity:
         """The parsed Word/PowerPoint/Excel comment entity, if present.
 
         Returns:
-            A WpxComment object if a comment entity was found and successfully parsed,
-            otherwise None.
+            A :class:`microsoft_agents_a365.notifications.models.wpx_comment.WpxComment`
+            object if a comment entity was found and successfully parsed, otherwise None.
         """
         return self._wpx_comment
 
@@ -141,9 +146,10 @@ class AgentNotificationActivity:
         """The detected notification type.
 
         Returns:
-            The NotificationTypes enum value indicating the type of notification
-            (EMAIL_NOTIFICATION, WPX_COMMENT, or AGENT_LIFECYCLE), or None if the
-            notification type could not be determined.
+            The
+            :class:`microsoft_agents_a365.notifications.models.notification_types.NotificationTypes`
+            value indicating the type of notification (EMAIL_NOTIFICATION, WPX_COMMENT, or
+            AGENT_LIFECYCLE), or None if the notification type could not be determined.
         """
         return self._notification_type
 

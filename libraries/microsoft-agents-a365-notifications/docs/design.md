@@ -50,9 +50,9 @@ notifications = AgentNotification(app)
 # Register email notification handler
 @notifications.on_email()
 async def handle_email(context, state, notification):
-    email_ref = notification.email_reference
-    print(f"Received email from: {email_ref.sender}")
-    print(f"Subject: {email_ref.subject}")
+    email = notification.email
+    if email:
+        print(f"Received email: {email.id}")
 
 # Register lifecycle event handler
 @notifications.on_user_created()
@@ -72,7 +72,7 @@ def __init__(
 ```
 
 **Parameters:**
-- `app`: The agent application instance (from Microsoft Agents SDK)
+- `app`: The agent application instance, typically an `AgentApplication` from `microsoft_agents.hosting.core`
 - `known_subchannels`: Optional list of recognized subchannels (defaults to all `AgentSubChannel` values)
 - `known_lifecycle_events`: Optional list of recognized lifecycle events (defaults to all `AgentLifecycleEvent` values)
 
@@ -91,9 +91,14 @@ def __init__(
 | Decorator | Event | Description |
 |-----------|-------|-------------|
 | `@on_lifecycle()` | `*` | Handle all lifecycle events |
-| `@on_user_created()` | `usercreated` | Handle user creation events |
-| `@on_user_workload_onboarding()` | `userworkloadonboardingupdated` | Handle workload onboarding |
-| `@on_user_deleted()` | `userdeleted` | Handle user deletion events |
+| `@on_user_created()` | `agenticuseridentitycreated` | Handle user creation events |
+| `@on_user_workload_onboarding()` | `agenticuserworkloadonboardingupdated` | Handle workload onboarding |
+| `@on_user_deleted()` | `agenticuserdeleted` | Handle user deletion events |
+| `@on_user_undeleted()` | `agenticuserundeleted` | Handle user un-deletion events |
+| `@on_user_updated()` | `agenticuseridentityupdated` | Handle user update events |
+| `@on_user_manager_updated()` | `agenticusermanagerupdated` | Handle user manager update events |
+| `@on_user_enabled()` | `agenticuserenabled` | Handle user enabled events |
+| `@on_user_disabled()` | `agenticuserdisabled` | Handle user disabled events |
 | `@on_agent_lifecycle_notification(event)` | Custom | Handle specific lifecycle event |
 
 #### Handler Signature
@@ -120,10 +125,10 @@ from microsoft_agents_a365.notifications import AgentNotificationActivity
 notification = AgentNotificationActivity(context.activity)
 
 # Access notification type
-if notification.notification_type == NotificationTypes.EMAIL:
-    email = notification.email_reference
-    print(f"From: {email.sender}")
-    print(f"Subject: {email.subject}")
+if notification.notification_type == NotificationTypes.EMAIL_NOTIFICATION:
+    email = notification.email
+    print(f"Email ID: {email.id}")
+    print(f"Conversation: {email.conversation_id}")
 
 # Access raw activity
 raw_activity = notification.activity
@@ -133,9 +138,14 @@ raw_activity = notification.activity
 | Property | Type | Description |
 |----------|------|-------------|
 | `activity` | `Activity` | The underlying Activity object |
-| `notification_type` | `NotificationTypes` | Type of notification |
-| `email_reference` | `EmailReference` | Email metadata (for email notifications) |
-| `wpx_comment` | `WpxComment` | Document comment data |
+| `channel` / `sub_channel` | `str \| None` | Channel and subchannel from `activity.channel_id` |
+| `type` / `value` | `str \| None` / `Any` | Activity type and value payload |
+| `notification_type` | `NotificationTypes \| None` | Type of notification |
+| `email` | `EmailReference \| None` | Email metadata (for email notifications) |
+| `wpx_comment` | `WpxComment \| None` | Document comment data |
+
+`as_model(model)` validates the activity value against a Pydantic model of your own and returns
+`None` if validation fails.
 
 ### AgentSubChannel ([models/agent_subchannel.py](../microsoft_agents_a365/notifications/models/agent_subchannel.py))
 
@@ -146,10 +156,10 @@ from microsoft_agents_a365.notifications import AgentSubChannel
 
 class AgentSubChannel(str, Enum):
     EMAIL = "email"
-    WORD = "word"
     EXCEL = "excel"
+    WORD = "word"
     POWERPOINT = "powerpoint"
-    # Additional subchannels...
+    FEDERATED_KNOWLEDGE_SERVICE = "federatedknowledgeservice"
 ```
 
 ### AgentLifecycleEvent ([models/agent_lifecycle_event.py](../microsoft_agents_a365/notifications/models/agent_lifecycle_event.py))
@@ -160,50 +170,50 @@ Enum of supported lifecycle events.
 from microsoft_agents_a365.notifications import AgentLifecycleEvent
 
 class AgentLifecycleEvent(str, Enum):
-    USERCREATED = "usercreated"
-    USERDELETED = "userdeleted"
-    USERWORKLOADONBOARDINGUPDATED = "userworkloadonboardingupdated"
-    # Additional events...
+    USERCREATED = "agenticuseridentitycreated"
+    USERWORKLOADONBOARDINGUPDATED = "agenticuserworkloadonboardingupdated"
+    USERDELETED = "agenticuserdeleted"
+    USERUNDELETED = "agenticuserundeleted"
+    USERUPDATED = "agenticuseridentityupdated"
+    USERMANAGERUPDATED = "agenticusermanagerupdated"
+    USERENABLED = "agenticuserenabled"
+    USERDISABLED = "agenticuserdisabled"
 ```
 
 ### EmailReference ([models/email_reference.py](../microsoft_agents_a365/notifications/models/email_reference.py))
 
-Data class for email notification metadata.
+Entity for email notification metadata.
 
 ```python
-@dataclass
-class EmailReference:
-    sender: str | None           # Email sender address
-    subject: str | None          # Email subject line
-    received_date: str | None    # When email was received
-    message_id: str | None       # Unique message identifier
-    # Additional email metadata...
+class EmailReference(Entity):
+    type: Literal["emailNotification"] = "emailNotification"
+    id: str | None = None                 # Email message ID
+    conversation_id: str | None = None    # Email conversation thread ID
+    html_body: str | None = None          # HTML content of the email body
 ```
 
 ### EmailResponse ([models/email_response.py](../microsoft_agents_a365/notifications/models/email_response.py))
 
-Data class for email response operations.
+Entity for an email reply. `EmailResponse.create_email_response_activity(html_body)` returns a
+message `Activity` with an `EmailResponse` entity attached.
 
 ```python
-@dataclass
-class EmailResponse:
-    to: list[str]                # Recipients
-    subject: str                 # Subject line
-    body: str                    # Email body content
-    # Additional response fields...
+class EmailResponse(Entity):
+    type: Literal["emailResponse"] = "emailResponse"
+    html_body: str = ""                   # HTML content of the reply
 ```
 
 ### WpxComment ([models/wpx_comment.py](../microsoft_agents_a365/notifications/models/wpx_comment.py))
 
-Data class for Word/PowerPoint/Excel comment notifications.
+Entity for Word/PowerPoint/Excel comment notifications.
 
 ```python
-@dataclass
-class WpxComment:
-    comment_text: str | None     # Comment content
-    author: str | None           # Comment author
-    document_url: str | None     # Document location
-    # Additional comment metadata...
+class WpxComment(Entity):
+    type: Literal["wpxComment"] = "wpxComment"
+    odata_id: str | None = None           # OData ID of the comment resource
+    document_id: str | None = None        # Document that contains the comment
+    parent_comment_id: str | None = None  # Parent comment, for replies
+    comment_id: str | None = None         # Comment ID
 ```
 
 ### NotificationTypes ([models/notification_types.py](../microsoft_agents_a365/notifications/models/notification_types.py))
@@ -211,10 +221,10 @@ class WpxComment:
 Constants for notification type identifiers.
 
 ```python
-class NotificationTypes:
-    EMAIL = "email"
+class NotificationTypes(str, Enum):
+    EMAIL_NOTIFICATION = "emailNotification"
+    WPX_COMMENT = "wpxComment"
     AGENT_LIFECYCLE = "agentLifecycle"
-    # Additional notification types...
 ```
 
 ## Routing Logic
@@ -274,11 +284,12 @@ def route_selector(context: TurnContext) -> bool:
 ## Usage Example
 
 ```python
-from microsoft_agents.hosting.core import Application
-from microsoft_agents_a365.notifications import AgentNotification
+from microsoft_agents.activity import ChannelId
+from microsoft_agents.hosting.core import AgentApplication, MemoryStorage, TurnState
+from microsoft_agents_a365.notifications import AgentNotification, EmailResponse
 
 # Create agent application
-app = Application()
+app = AgentApplication[TurnState](storage=MemoryStorage())
 
 # Initialize notification handling
 notifications = AgentNotification(app)
@@ -286,21 +297,27 @@ notifications = AgentNotification(app)
 # Handle email notifications
 @notifications.on_email()
 async def handle_email(context, state, notification):
-    email = notification.email_reference
+    email = notification.email
+    if email is None:
+        return
 
     # Process email content
-    summary = await summarize_email(email.subject, context.activity.text)
+    summary = await summarize_email(email.html_body)
 
-    # Respond to user
-    await context.send_activity(f"Email from {email.sender}: {summary}")
+    # Reply to the email
+    await context.send_activity(
+        EmailResponse.create_email_response_activity(f"<p>{summary}</p>")
+    )
 
-# Handle Word document mentions
+# Handle Word document comments
 @notifications.on_word()
-async def handle_word_mention(context, state, notification):
+async def handle_word_comment(context, state, notification):
     comment = notification.wpx_comment
+    if comment is None:
+        return
 
     # Process document context
-    response = await generate_response(comment.comment_text)
+    response = await generate_response(comment.document_id, comment.comment_id)
 
     await context.send_activity(response)
 
@@ -343,8 +360,8 @@ class AgentNotificationActivity:
         self._activity = activity
 
     @property
-    def email_reference(self) -> EmailReference:
-        # Extract and return email data from activity
+    def email(self) -> EmailReference | None:
+        # Email entity parsed from the activity's entities
 ```
 
 ## File Structure
@@ -358,24 +375,20 @@ microsoft_agents_a365/notifications/
     ├── agent_notification_activity.py    # Activity wrapper
     ├── agent_subchannel.py               # AgentSubChannel enum
     ├── agent_lifecycle_event.py          # AgentLifecycleEvent enum
-    ├── email_reference.py                # EmailReference dataclass
-    ├── email_response.py                 # EmailResponse dataclass
-    ├── notification_types.py             # NotificationTypes constants
-    └── wpx_comment.py                    # WpxComment dataclass
+    ├── email_reference.py                # EmailReference entity
+    ├── email_response.py                 # EmailResponse entity
+    ├── notification_types.py             # NotificationTypes enum
+    └── wpx_comment.py                    # WpxComment entity
 ```
 
 ## Testing
 
-Tests are located in `tests/notifications/`:
-
-```bash
-# Run all notification tests
-pytest tests/notifications/ -v
-```
+The repository's `tests/` folder doesn't have a notifications test suite yet. Run the existing
+unit tests from the repository root with `uv run --frozen pytest tests/ -m "not integration"`.
 
 ## Dependencies
 
-- `microsoft-agents-hosting-core` - TurnContext, TurnState, Application types
+- `microsoft-agents-hosting-core` - TurnContext, TurnState, and AgentApplication types
 - `microsoft-agents-activity` - ChannelId type
 
 ## Integration Points
