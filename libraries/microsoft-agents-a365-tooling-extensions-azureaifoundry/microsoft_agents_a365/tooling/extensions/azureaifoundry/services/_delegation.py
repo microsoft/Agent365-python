@@ -151,7 +151,14 @@ _INLINE_AUTH_KEYS = {
     "access_token",
     "credentials",
 }
-_NAMED_SCHEMAS = {"properties", "$defs", "definitions", "patternProperties", "dependentSchemas"}
+_DEPENDENCY_MAPS = {"dependentRequired", "dependencies"}
+_SCHEMA_NAME_MAPS = {
+    "properties",
+    "$defs",
+    "definitions",
+    "patternProperties",
+    "dependentSchemas",
+} | _DEPENDENCY_MAPS
 _SUBSCHEMAS = {
     "items",
     "prefixItems",
@@ -188,14 +195,30 @@ def _reject_inline_auth(value: object, context: _AuthContext = "model") -> None:
             if child is not None and not isinstance(child, bool):
                 raise ValueError("Do not embed literal values in credential-named schemas")
         if isinstance(child, Mapping) and (
-            (context == "model" and key == "properties") or (in_schema and key in _NAMED_SCHEMAS)
+            (context == "model" and key == "properties") or (in_schema and key in _SCHEMA_NAME_MAPS)
         ):
             for name, declaration in child.items():
-                if in_schema and not isinstance(declaration, (Mapping, bool)):
-                    raise ValueError("Expected a JSON Schema declaration")
                 # Previously only property names were exempt. Don't let newly accepted
                 # definition names become storage for literal tokens.
                 guarded = in_schema and key != "properties" and name in _INLINE_AUTH_KEYS
+                if key in _DEPENDENCY_MAPS and isinstance(declaration, list):
+                    if not all(isinstance(ref, str) for ref in declaration):
+                        raise ValueError("Expected property names in a schema dependency")
+                    # A string under a credential-like name must be a verifiable reference,
+                    # not a literal value disguised as dependency metadata.
+                    properties = value.get("properties", {})
+                    if guarded and not (
+                        isinstance(properties, Mapping)
+                        and all(ref in properties for ref in declaration)
+                    ):
+                        raise ValueError(
+                            "Credential-named dependency must reference declared properties"
+                        )
+                    continue
+                if key == "dependentRequired":
+                    raise ValueError("Expected a property-name list for dependentRequired")
+                if in_schema and not isinstance(declaration, (Mapping, bool)):
+                    raise ValueError("Expected a JSON Schema declaration")
                 _reject_inline_auth(declaration, "auth_schema" if guarded else context)
         elif in_schema and key not in _SUBSCHEMAS:
             # Defaults, examples and other annotations are literal data, not more declarations.

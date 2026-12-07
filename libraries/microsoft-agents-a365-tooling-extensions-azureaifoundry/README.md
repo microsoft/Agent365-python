@@ -112,6 +112,9 @@ are declarations, not inline credentials. Defaults and examples are stored in th
 version: do not put credentials there. Credential-shaped objects in those values are rejected.
 For credential-named definitions in `$defs`, omit literal defaults and examples, including
 OpenAPI `example` and JSON Schema `examples`. Only boolean or null literals are unambiguous.
+In `dependentRequired` or legacy `dependencies`, a property-name list keyed by a credential
+name must reference names declared in the same schema's `properties`. Schema-valued
+`dependencies` are checked like `dependentSchemas`; defaults and examples are still data.
 The Foundry agent name is **not** the Agent 365 application identity GUID.
 
 For each turn, validate the incoming user assertion for your app and bind the conversation ID

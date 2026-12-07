@@ -204,7 +204,18 @@ async def test_already_provisioned_version_with_custom_label_and_connection_id()
     assert wire.definition["tools"][0]["allowed_tools"] == ["read_mail"]
 
 
-async def test_function_schema_names_and_nonsecret_defaults_survive_a_round_trip() -> None:
+@pytest.mark.parametrize(
+    "constraints",
+    [
+        {},
+        {"dependentRequired": {"headers": ["format"]}},
+        {"dependencies": {"headers": ["format"]}},
+        {"dependencies": {"headers": {"required": ["format"]}}},
+    ],
+)
+async def test_function_schema_names_and_nonsecret_defaults_survive_a_round_trip(
+    constraints: dict[str, object],
+) -> None:
     wire = Wire()
     schema = {
         "type": "object",
@@ -213,6 +224,7 @@ async def test_function_schema_names_and_nonsecret_defaults_survive_a_round_trip
             "headers": {"$ref": "#/$defs/credentials"},
             "format": {"type": "string", "example": "summary"},
         },
+        **constraints,
     }
     tool = FunctionTool(name="describe", parameters=schema, output_schema=schema, strict=False)
     await wire.service.provision_agent(
@@ -234,6 +246,11 @@ async def test_function_schema_names_and_nonsecret_defaults_survive_a_round_trip
         {"examples": [{"headers": {"Authorization": "synthetic-only"}}]},
         {"$defs": {"access_token": {"type": "string", "default": "synthetic-only"}}},
         {"$defs": {"access_token": {"type": "string", "example": "synthetic-only"}}},
+        {"dependentRequired": {"headers": ["undeclared-literal"]}},
+        {"dependentRequired": {"headers": {"access_token": "synthetic-only"}}},
+        {"dependencies": {"format": [{"access_token": "synthetic-only"}]}},
+        {"dependencies": {"credentials": {"default": "synthetic-only"}}},
+        {"default": {"dependentRequired": {"headers": ["synthetic-only"]}}},
         {
             "$defs": {
                 "headers": {
@@ -251,7 +268,8 @@ async def test_function_schema_literals_cannot_contain_inline_auth(
 ) -> None:
     wire = Wire()
     tool = FunctionTool(name="describe", parameters=schema, strict=False)
-    with pytest.raises(ValueError, match="Inline credentials|credential-named schemas"):
+    expected_error = "Inline credentials|credential-named schemas|dependency|dependentRequired"
+    with pytest.raises(ValueError, match=expected_error):
         await wire.service.provision_agent(
             wire.project,
             agent_name="my-agent",
@@ -261,7 +279,7 @@ async def test_function_schema_literals_cannot_contain_inline_auth(
         )
     wire.definition["tools"].append(tool.as_dict())
     user = wire.user("not-used")
-    with pytest.raises(ValueError, match="Inline credentials|credential-named schemas"):
+    with pytest.raises(ValueError, match=expected_error):
         await wire.invoke(user)
     assert all(method == "GET" for method, _, _ in wire.management)
     assert not wire.invocations
