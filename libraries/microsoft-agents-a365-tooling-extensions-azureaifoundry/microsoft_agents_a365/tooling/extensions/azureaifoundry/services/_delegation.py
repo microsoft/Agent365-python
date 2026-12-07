@@ -73,7 +73,8 @@ def _validate_connection(
     if label not in _WORKLOADS:
         raise ValueError("MCP server has no verified UserEntraToken contract")
     scope = f"McpServers.{_WORKLOADS[label]}.All"
-    if server.audience not in (None, ATG_APP_ID, ATG_APP_ID_URI) or server.scope not in (
+    audience = server.audience.strip().lower() if server.audience is not None else None
+    if audience not in (None, "default", ATG_APP_ID, ATG_APP_ID_URI) or server.scope not in (
         None,
         scope,
         f"{ATG_APP_ID_URI}/{scope}",
