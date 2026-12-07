@@ -110,6 +110,7 @@ and approval settings are preserved. New MCP tools use Foundry's default approva
 In function parameter and output schemas, names such as `headers` in `properties` or `$defs`
 are declarations, not inline credentials. Defaults and examples are stored in the agent
 version: do not put credentials there. Credential-shaped objects in those values are rejected.
+Credential-name checks ignore case; schema names and references retain their original spelling.
 For credential-named definitions in `$defs`, omit literal defaults and examples, including
 OpenAPI `example` and JSON Schema `examples`. Only boolean or null literals are unambiguous.
 In `dependentRequired` or legacy `dependencies`, a property-name list keyed by a credential

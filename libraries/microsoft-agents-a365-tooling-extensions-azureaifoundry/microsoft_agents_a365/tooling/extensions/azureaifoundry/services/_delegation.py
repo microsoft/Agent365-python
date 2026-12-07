@@ -180,6 +180,10 @@ _SUBSCHEMAS = {
 _AuthContext = Literal["model", "schema", "auth_schema", "data"]
 
 
+def _is_inline_auth_key(name: object) -> bool:
+    return isinstance(name, str) and name.lower() in _INLINE_AUTH_KEYS
+
+
 def _reject_inline_auth(value: object, context: _AuthContext = "model") -> None:
     """Projects models preserve unknown wire fields, including classic tool_resources."""
     if isinstance(value, list):
@@ -189,7 +193,7 @@ def _reject_inline_auth(value: object, context: _AuthContext = "model") -> None:
         return
     in_schema = context in ("schema", "auth_schema")
     for key, child in value.items():
-        if key in _INLINE_AUTH_KEYS:
+        if _is_inline_auth_key(key):
             raise ValueError("Inline credentials and classic tool resources are not supported")
         if context == "auth_schema" and key in {"default", "const", "enum", "example", "examples"}:
             if child is not None and not isinstance(child, bool):
@@ -200,7 +204,7 @@ def _reject_inline_auth(value: object, context: _AuthContext = "model") -> None:
             for name, declaration in child.items():
                 # Previously only property names were exempt. Don't let newly accepted
                 # definition names become storage for literal tokens.
-                guarded = in_schema and key != "properties" and name in _INLINE_AUTH_KEYS
+                guarded = in_schema and key != "properties" and _is_inline_auth_key(name)
                 if key in _DEPENDENCY_MAPS and isinstance(declaration, list):
                     if not all(isinstance(ref, str) for ref in declaration):
                         raise ValueError("Expected property names in a schema dependency")

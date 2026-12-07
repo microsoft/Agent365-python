@@ -219,9 +219,9 @@ async def test_function_schema_names_and_nonsecret_defaults_survive_a_round_trip
     wire = Wire()
     schema = {
         "type": "object",
-        "$defs": {"credentials": {"type": "boolean", "default": False, "example": True}},
+        "$defs": {"Credentials": {"type": "boolean", "default": False, "example": True}},
         "properties": {
-            "headers": {"$ref": "#/$defs/credentials"},
+            "headers": {"$ref": "#/$defs/Credentials"},
             "format": {"type": "string", "example": "summary"},
         },
         **constraints,
@@ -243,9 +243,12 @@ async def test_function_schema_names_and_nonsecret_defaults_survive_a_round_trip
     "schema",
     [
         {"default": {"properties": {"access_token": "synthetic-only"}}},
+        {"default": {"Authorization": "synthetic-only"}},
+        {"example": {"aUtHoRiZaTiOn": "synthetic-only"}},
         {"examples": [{"headers": {"Authorization": "synthetic-only"}}]},
         {"$defs": {"access_token": {"type": "string", "default": "synthetic-only"}}},
         {"$defs": {"access_token": {"type": "string", "example": "synthetic-only"}}},
+        {"$defs": {"Authorization": {"type": "string", "example": "synthetic-only"}}},
         {"dependentRequired": {"headers": ["undeclared-literal"]}},
         {"dependentRequired": {"headers": {"access_token": "synthetic-only"}}},
         {"dependencies": {"format": [{"access_token": "synthetic-only"}]}},
