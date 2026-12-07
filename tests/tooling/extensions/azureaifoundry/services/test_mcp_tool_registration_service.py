@@ -3,8 +3,11 @@
 
 """Exercise the actual Projects serializer, Azure pipeline and OpenAI response client offline."""
 
+import gc
 import json
+import logging
 import threading
+import weakref
 from time import time
 from unittest.mock import AsyncMock, Mock
 from urllib.parse import urlsplit
@@ -31,11 +34,16 @@ AUDIENCE = "api://ea9ffc3e-8a23-4a7d-836d-234d7c7565c1"
 TARGET = f"https://agent365.svc.cloud.microsoft/agents/tenants/{TENANT}/servers/mcp_MailTools"
 
 
+class _TokenMarker(str):
+    """A synthetic token we can weakly reference to detect retention across turns."""
+
+
 class Wire:
     """Only intercept transport I/O; unknown requests cannot reach any real service."""
 
     def __init__(self, asynchronous: bool = False) -> None:
         self.asynchronous = asynchronous
+        self.service = McpToolRegistrationService()
         self.thread = threading.get_ident()
         self.connection = {
             "id": "/projects/sample/connections/mail",
@@ -114,7 +122,7 @@ class Wire:
         return credential
 
     async def invoke(self, user: OnBehalfOfCredential | AsyncOBO, **overrides) -> Response:
-        return await McpToolRegistrationService().create_response(
+        return await self.service.create_response(
             self.project,
             agent_name="my-agent",
             agent_version="2",
@@ -127,15 +135,17 @@ class Wire:
 
 
 @pytest.mark.parametrize("asynchronous", [False, True])
-async def test_provision_once_then_two_signed_in_turns(asynchronous, caplog):
+async def test_provision_once_then_two_signed_in_turns(
+    asynchronous: bool, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG)
     wire = Wire(asynchronous)
     definition = PromptAgentDefinition(
         model="deployment",
         instructions="Use the available tools.",
         tools=[FunctionTool(name="lookup", parameters={"type": "object"})],
     )
-    service = McpToolRegistrationService()
-    version = await service.provision_agent(
+    version = await wire.service.provision_agent(
         wire.project,
         agent_name="my-agent",
         definition=definition,
@@ -154,7 +164,9 @@ async def test_provision_once_then_two_signed_in_turns(asynchronous, caplog):
         },
     ]
     for token in ("signed-in-A", "signed-in-B"):
-        user = wire.user(token)
+        marker = _TokenMarker(token)
+        retained = weakref.ref(marker)
+        user = wire.user(marker)
         assert isinstance(await wire.invoke(user), Response)
         user.get_token.assert_called_once_with("https://ai.azure.com/.default", tenant_id=TENANT)
         request = wire.invocations[-1]
@@ -164,9 +176,13 @@ async def test_provision_once_then_two_signed_in_turns(asynchronous, caplog):
             "conversation": "conv_1",
             "agent_reference": {"type": "agent_reference", "name": "my-agent", "version": "2"},
         }
+        del user, marker
+        gc.collect()  # The credential mock can contain reference cycles.
+        assert retained() is None, "A completed turn retained its user token"
+        assert token not in repr(vars(wire.service))
     assert [m for m, _, _ in wire.management].count("POST") == 1
-    for marker in ("signed-in-A", "signed-in-B", "forbidden-mcp-marker"):
-        assert marker not in str(wire.management) + repr(service.__dict__) + caplog.text
+    for marker_text in ("signed-in-A", "signed-in-B", "forbidden-mcp-marker"):
+        assert marker_text not in str(wire.management) + repr(vars(wire.service)) + caplog.text
     assert all("forbidden-mcp-marker" not in str(r.headers) for r in wire.invocations)
 
 
