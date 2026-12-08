@@ -2,7 +2,8 @@
 
 This document describes how to manage versioning for the Microsoft Agent 365 Python SDK, whether you're creating development builds or official releases.
 
-**Observability is retired.** Only the eight active workspace distributions may
+**Observability and the [Python Semantic Kernel connector](docs/semantic-kernel-migration.md)
+are retired.** Only the seven active workspace distributions may
 be released. Follow the [migration and package-owner checklist](docs/observability-migration.md)
 for PyPI archival and external/old-branch publishing controls.
 
@@ -149,7 +150,7 @@ Official releases must be done from a `release/*` branch:
 3. **Update `versioning/TARGET-VERSION`:**
    ```bash
    # For version 0.2.0
-   echo "0.2.0." > versioning/TARGET-VERSION
+   echo "0.2.0" > versioning/TARGET-VERSION
    ```
 
 4. **Commit the version file change:**
@@ -269,7 +270,7 @@ git push origin main
 You want to release version `0.1.1` after `0.1.0`:
 
 1. Create release branch: `git checkout -b release/0.1.1`
-2. Update `versioning/TARGET-VERSION` to `0.1.1.`
+2. Update `versioning/TARGET-VERSION` to `0.1.1`
 3. Commit and push: `git push origin release/0.1.1`
 4. Create and push tag: `git tag -a v0.1.1 -m "Release 0.1.1 - Bug fixes"`
 5. Push tag: `git push origin v0.1.1`
@@ -279,7 +280,7 @@ You want to release version `0.1.1` after `0.1.0`:
 You want to release version `0.2.0` after `0.1.5`:
 
 1. Create release branch: `git checkout -b release/0.2.0`
-2. Update `versioning/TARGET-VERSION` to `0.2.0.`
+2. Update `versioning/TARGET-VERSION` to `0.2.0`
 3. Commit and push: `git push origin release/0.2.0`
 4. Create and push tag: `git tag -a v0.2.0 -m "Release 0.2.0 - New features"`
 5. Push tag: `git push origin v0.2.0`
@@ -289,7 +290,7 @@ You want to release version `0.2.0` after `0.1.5`:
 You want to release version `1.0.0`:
 
 1. Create release branch: `git checkout -b release/1.0.0`
-2. Update `versioning/TARGET-VERSION` to `1.0.0.`
+2. Update `versioning/TARGET-VERSION` to `1.0.0`
 3. Commit and push: `git push origin release/1.0.0`
 4. Create and push tag: `git tag -a v1.0.0 -m "Release 1.0.0 - First stable release"`
 5. Push tag: `git push origin v1.0.0`
@@ -299,7 +300,7 @@ You want to release version `1.0.0`:
 After releasing `0.2.0` on `release/0.2.0` branch, you want to continue development on `main` for `0.3.0`:
 
 1. Checkout main: `git checkout main`
-2. Update `versioning/TARGET-VERSION` to `0.3.0.`
+2. Update `versioning/TARGET-VERSION` to `0.3.0`
 3. Commit and push to main
 4. Next commit automatically becomes `0.3.0dev0`
 5. Subsequent commits increment: `0.3.0dev1`, `0.3.0dev2`, etc.
@@ -311,7 +312,7 @@ You need to create a hotfix `0.2.1` after `0.2.0` has been released:
 1. Checkout the release branch: `git checkout release/0.2.0`
 2. Create a new branch for the hotfix: `git checkout -b release/0.2.1`
 3. Apply your fixes and commit them
-4. Update `versioning/TARGET-VERSION` to `0.2.1.`
+4. Update `versioning/TARGET-VERSION` to `0.2.1`
 5. Commit and push: `git push origin release/0.2.1`
 6. Create and push tag: `git tag -a v0.2.1 -m "Release 0.2.1 - Hotfix"`
 7. Push tag: `git push origin v0.2.1`

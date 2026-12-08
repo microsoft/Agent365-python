@@ -1,7 +1,7 @@
 # Retiring Agent365 Observability: migration and package-owner actions
 
 The Python observability implementations have moved out of this repository.
-New builds contain only Notifications, Runtime, Tooling, and the five Tooling
+New builds contain only Notifications, Runtime, Tooling, and the active Tooling
 extensions. Previously published observability releases are not deleted or
 yanked by this change. Removing source does not uninstall deployed applications,
 update their installed code, or change PyPI project settings.
@@ -259,7 +259,7 @@ aliases separately rather than assuming directory names are published aliases.
   pins can still install it. Record a reason and assess consumers before any yank.
 - [ ] Remove or restrict retired-project upload credentials/trusted publishers,
   including external pipelines and old branches, while preserving publishing for
-  the eight active distributions. Verify the retirement on each PyPI project page.
+  the active workspace distributions. Verify the retirement on each PyPI project page.
 
 PyPI provides [project archival](https://docs.pypi.org/project-management/archiving-projects/)
 and [release yanking](https://docs.pypi.org/project-management/yanking/).

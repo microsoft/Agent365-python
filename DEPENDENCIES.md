@@ -10,7 +10,6 @@ graph LR
     microsoft_agents_a365_tooling["microsoft-agents-a365-tooling"]
     microsoft_agents_a365_tooling_extensions_azureaifoundry["microsoft-agents-a365-tooling-extensions-azureaifoundry"]
     microsoft_agents_a365_tooling_extensions_openai["microsoft-agents-a365-tooling-extensions-openai"]
-    microsoft_agents_a365_tooling_extensions_semantickernel["microsoft-agents-a365-tooling-extensions-semantickernel"]
     microsoft_agents_a365_tooling_extensions_agentframework["microsoft-agents-a365-tooling-extensions-agentframework"]
     microsoft_agents_a365_tooling_extensions_googleadk["microsoft-agents-a365-tooling-extensions-googleadk"]
 
@@ -18,7 +17,6 @@ graph LR
     microsoft_agents_a365_tooling --> microsoft_agents_a365_runtime
     microsoft_agents_a365_tooling_extensions_azureaifoundry --> microsoft_agents_a365_tooling
     microsoft_agents_a365_tooling_extensions_openai --> microsoft_agents_a365_tooling
-    microsoft_agents_a365_tooling_extensions_semantickernel --> microsoft_agents_a365_tooling
     microsoft_agents_a365_tooling_extensions_agentframework --> microsoft_agents_a365_tooling
     microsoft_agents_a365_tooling_extensions_googleadk --> microsoft_agents_a365_tooling
 
@@ -30,7 +28,7 @@ graph LR
     classDef tooling fill:#ffe0b2,stroke:#e65100,color:#331a00,stroke-width:2px
     class microsoft_agents_a365_tooling tooling
     classDef tooling_extensions fill:#fff3e0,stroke:#fb8c00,color:#4d2600,stroke-width:2px
-    class microsoft_agents_a365_tooling_extensions_azureaifoundry,microsoft_agents_a365_tooling_extensions_openai,microsoft_agents_a365_tooling_extensions_semantickernel,microsoft_agents_a365_tooling_extensions_agentframework,microsoft_agents_a365_tooling_extensions_googleadk tooling_extensions
+    class microsoft_agents_a365_tooling_extensions_azureaifoundry,microsoft_agents_a365_tooling_extensions_openai,microsoft_agents_a365_tooling_extensions_agentframework,microsoft_agents_a365_tooling_extensions_googleadk tooling_extensions
 ```
 
 ## Package Types

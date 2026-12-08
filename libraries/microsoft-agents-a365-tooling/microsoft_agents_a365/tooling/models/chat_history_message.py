@@ -26,11 +26,11 @@ class ChatHistoryMessage(BaseModel):
     Example:
         .. code-block:: python
 
+            from microsoft_agents_a365.tooling.models import ChatHistoryMessage
+
             message = ChatHistoryMessage(role="user", content="Hello, how can you help?")
-            print(message.role)
-            # Output: user
-            print(message.content)
-            # Output: Hello, how can you help?
+            print(message.role)  # user
+            print(message.content)  # Hello, how can you help?
     """
 
     model_config = ConfigDict(populate_by_name=True)

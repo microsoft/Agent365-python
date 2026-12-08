@@ -32,8 +32,8 @@ class EmailResponse(Entity):
             email_response_html_body: The HTML content for the email response body.
 
         Returns:
-            A new Activity instance with type set to 'message' and the EmailResponse
-            entity attached to its entities list.
+            A new :class:`microsoft_agents.activity.activity.Activity` instance with type set to
+            'message' and the EmailResponse entity attached to its entities list.
 
         Example:
             .. code-block:: python

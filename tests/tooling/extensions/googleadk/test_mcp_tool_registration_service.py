@@ -665,6 +665,26 @@ class TestMcpToolsetIdentityIsolation(AdkTurns):
 
     @pytest.mark.asyncio
     @pytest.mark.unit
+    async def test_real_adk_toolset_is_replaced_on_the_next_turn(self, harness, agent):
+        from google.adk.tools.mcp_tool.mcp_toolset import McpToolset
+        from microsoft_agents_a365.tooling.extensions.googleadk import McpToolRegistrationService
+
+        service = McpToolRegistrationService()
+        with patch(f"{ADK_MODULE}.McpToolset", McpToolset):
+            try:
+                await self.run_turn(service, agent, "first")
+                (first,) = [t for t in agent.tools if isinstance(t, McpToolset)]
+                assert first.connection_params.headers["Authorization"] == "Bearer first"
+                await self.run_turn(service, agent, "second")
+                (second,) = [t for t in agent.tools if isinstance(t, McpToolset)]
+                assert first is not second
+                assert second.connection_params.headers["Authorization"] == "Bearer second"
+                assert caller_tool in agent.tools
+            finally:
+                await service.cleanup()
+
+    @pytest.mark.asyncio
+    @pytest.mark.unit
     async def test_reused_agent_gets_current_identity_token(self, harness, agent):
         from microsoft_agents_a365.tooling.extensions.googleadk import McpToolRegistrationService
 

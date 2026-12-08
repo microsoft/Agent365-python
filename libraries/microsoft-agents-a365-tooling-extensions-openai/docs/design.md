@@ -4,43 +4,47 @@ This document describes the architecture and design of the `microsoft-agents-a36
 
 ## Overview
 
-This extension adapts MCP tool server configurations to OpenAI's function calling interface, enabling OpenAI-based agents to use MCP tools.
+This extension adds the MCP tool servers discovered for an agent to an OpenAI Agents SDK `Agent`
+as `mcp_servers`, and sends OpenAI chat history to the MCP platform for real-time threat
+protection.
 
 ## Key Components
 
 ### McpToolRegistrationService
 
-The main service for registering MCP tools with OpenAI function calling.
+The main service for adding MCP servers to OpenAI Agents SDK agents.
 
 ```python
 from microsoft_agents_a365.tooling.extensions.openai import McpToolRegistrationService
 
 service = McpToolRegistrationService()
 
-# Get MCP tools as OpenAI function definitions
-functions = await service.get_function_definitions(
-    agent_id=agent_id,
-    auth_token=auth_token,
+# Use the returned agent, whether its server list changed or not.
+agent = await service.add_tool_servers_to_agent(
+    agent=base_agent,
+    auth=auth,
+    auth_handler_name="agentic",
+    context=turn_context,
 )
 ```
 
 ### Integration Flow
 
 ```
-McpToolServerConfigurationService
+McpToolServerConfigurationService.list_tool_servers()
        │
        ▼
-List MCPServerConfig objects
+List MCPServerConfig objects (with per-server Authorization headers)
        │
        ▼
-McpToolRegistrationService.get_function_definitions()
+McpToolRegistrationService.add_tool_servers_to_agent()
        │
-       ├── Discover available tools from MCP servers
-       ├── Convert to OpenAI function schema format
-       └── Return function definitions
+       ├── Reuse or close MCP servers attached by an earlier call
+       ├── Connect an MCPServerStreamableHttp for each new server
+       └── Return a clone with updated servers, or the agent if no update is needed
        │
        ▼
-OpenAI API with function calling
+OpenAI Agents SDK Runner.run(agent, ...)
 ```
 
 ### Adding MCP servers to an agent
@@ -60,8 +64,8 @@ is still connected and its URL and headers, including the token, are identical t
 turn's. Every other server from an earlier call is closed, including when the call fails or is
 cancelled, so an agent from an earlier turn can no longer call MCP servers with that turn's token.
 Servers this call connected are also closed if it fails or is cancelled. Servers you configure on
-the agent yourself are kept as-is, and the returned agent is a `clone()` of the one passed in, so
-its other settings are preserved. When the call fails or is cancelled, the servers it closed are
+the agent yourself are kept as-is. The method clones the agent when the server list needs an
+update; otherwise it can return the original agent. When the call fails or is cancelled, the servers it closed are
 also removed from the agent passed in, by assigning it a new `mcp_servers` list (clones made with
 `clone()` share the old list, which is left unchanged), so that agent can still run without them.
 
@@ -125,6 +129,6 @@ microsoft_agents_a365/tooling/extensions/openai/
 
 ## Dependencies
 
-- `openai` - OpenAI SDK
+- `openai-agents` - OpenAI Agents SDK
 - `microsoft-agents-a365-tooling` - Core tooling service
 - `microsoft-agents-a365-runtime` - Utility functions

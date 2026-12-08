@@ -25,7 +25,7 @@ uv venv
 ### 3. Install Dependencies
 
 ```powershell
-# Install all eight remaining workspace libraries and their test/development extras.
+# Install all seven workspace libraries and their test/development extras.
 uv sync --locked --all-extras --dev
 ```
 

@@ -137,10 +137,10 @@ When presenting your implementation:
 You have access to comprehensive project documentation through CLAUDE.md and design documents. Key facts to always remember:
 
 - Python version: 3.11+ (3.11 and 3.12 tested)
-- This is a uv workspace monorepo with eight packages
+- This is a uv workspace monorepo with seven packages
 - Packages use namespace structure: `microsoft_agents_a365.*`
 - Runtime, Tooling, and Notifications provide framework-agnostic functionality
-- Tooling extensions integrate OpenAI, Semantic Kernel, Agent Framework, Azure AI Foundry, and Google ADK
+- Tooling extensions integrate OpenAI, Agent Framework, Azure AI Foundry, and Google ADK
 - Observability is external; follow `docs/observability-migration.md` and do not recreate retired packages
 - MCP (Model Context Protocol) is used for tool integration
 - CI/CD runs on main and release/* branches, testing Python 3.11 and 3.12

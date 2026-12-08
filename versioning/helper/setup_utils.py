@@ -199,6 +199,17 @@ def _parse_root_constraints(start_path: Path | None = None) -> dict[str, str]:
     return constraints
 
 
+def _with_extras(constraint: str, extras: set[str]) -> str:
+    """Keep the caller's requested extras when replacing a bare package with its constraint."""
+    if not extras:
+        return constraint
+    from packaging.requirements import Requirement
+
+    requirement = Requirement(constraint)
+    requirement.extras.update(extras)
+    return str(requirement)
+
+
 def _has_version_constraint(dep: str) -> bool:
     """Check if a dependency string already includes a version constraint.
 
@@ -345,10 +356,12 @@ def get_dynamic_dependencies(
         try:
             req = Requirement(dep)
             pkg_name = req.name
+            extras = req.extras
             has_specifier = bool(req.specifier)
             marker_suffix = f" ; {req.marker}" if req.marker else ""
         except Exception:
             # Fallback for unparseable entries
+            extras = set()
             pkg_name = dep.split(">=")[0].split("==")[0].split("<")[0].split(";")[0].strip()
             has_specifier = _has_version_constraint(dep)
             base_part, sep, marker_rest = dep.partition(";")
@@ -368,7 +381,8 @@ def get_dynamic_dependencies(
             # External dep with no version constraint — apply root constraint if available
             normalized = pkg_name.lower().replace("_", "-")
             if normalized in root_constraints:
-                updated_dependencies.append(f"{root_constraints[normalized]}{marker_suffix}")
+                constraint = _with_extras(root_constraints[normalized], extras)
+                updated_dependencies.append(f"{constraint}{marker_suffix}")
             else:
                 updated_dependencies.append(dep)
         else:

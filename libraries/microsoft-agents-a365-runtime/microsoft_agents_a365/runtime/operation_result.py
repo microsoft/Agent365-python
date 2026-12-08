@@ -26,7 +26,9 @@ class OperationResult:
 
         Args:
             succeeded: Flag indicating whether the operation succeeded.
-            errors: Optional list of errors that occurred during the operation.
+            errors: Optional list of
+                :class:`microsoft_agents_a365.runtime.operation_error.OperationError` objects
+                that occurred during the operation.
         """
         self._succeeded = succeeded
         self._errors = errors if errors is not None else []
@@ -52,7 +54,8 @@ class OperationResult:
             protecting the singleton instance returned by success().
 
         Returns:
-            List[OperationError]: A copy of the list of operation errors.
+            typing.List[microsoft_agents_a365.runtime.operation_error.OperationError]: A copy of
+            the list of operation errors.
         """
         return list(self._errors)
 
@@ -62,7 +65,8 @@ class OperationResult:
         Return an OperationResult indicating a successful operation.
 
         Returns:
-            OperationResult: An OperationResult indicating a successful operation.
+            microsoft_agents_a365.runtime.operation_result.OperationResult: The shared
+            OperationResult instance that indicates a successful operation.
         """
         return OperationResult._success_instance
 
@@ -72,10 +76,12 @@ class OperationResult:
         Create an OperationResult indicating a failed operation.
 
         Args:
-            *errors: Variable number of OperationError instances.
+            *errors: Variable number of
+                :class:`microsoft_agents_a365.runtime.operation_error.OperationError` instances.
 
         Returns:
-            OperationResult: An OperationResult indicating a failed operation.
+            microsoft_agents_a365.runtime.operation_result.OperationResult: An OperationResult
+            indicating a failed operation.
         """
         error_list = list(errors) if errors else []
         return OperationResult(succeeded=False, errors=error_list)

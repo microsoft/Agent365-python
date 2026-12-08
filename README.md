@@ -5,7 +5,7 @@
 [![CI - Build, Test, and Publish SDKs](https://github.com/microsoft/Agent365-python/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/microsoft/Agent365-python/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/microsoft/Agent365-python/actions/workflows/github-code-scanning/codeql/badge.svg?branch=main)](https://github.com/microsoft/Agent365-python/actions/workflows/github-code-scanning/codeql)
 [![License](https://img.shields.io/github/license/microsoft/Agent365-python?label=License)](LICENSE.md)
-[![Python Version](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python)](https://www.python.org/)
+[![Python Version](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python)](https://www.python.org/)
 [![Contributors](https://img.shields.io/github/contributors/microsoft/Agent365-python?label=Contributors&logo=github)](https://github.com/microsoft/Agent365-python/graphs/contributors)
 
 > **Observability has moved.** This repository no longer builds or releases the Agent365 observability packages. Use [Microsoft OpenTelemetry Distro](https://github.com/microsoft/opentelemetry-distro-python) ([`microsoft-opentelemetry` on PyPI](https://pypi.org/project/microsoft-opentelemetry/)). Existing consumers must follow the **[Observability migration guide](docs/observability-migration.md)**; this is not a drop-in replacement. Notifications, Runtime, and Tooling remain here.
@@ -33,11 +33,26 @@ This project is currently in active development. Packages are published to PyPI 
 
 The best way to consume this SDK is via our PyPI packages found here: [pypi.org](https://pypi.org/search/?q=microsoft-agents-a365). All packages begin with **microsoft-agents-a365**.
 
+### Upgrading to 3.0
+
+These notes describe the Python v3 source. Check the package's release history on PyPI before upgrading: an unpinned `pip install` normally selects a stable release, and an earlier prerelease may not include everything documented here.
+
+Python v3 has seven packages: Notifications, Runtime, Tooling, and the Agent Framework, Azure AI Foundry, Google ADK, and OpenAI tooling extensions. Before you upgrade:
+
+- **Observability packages are retired.** The `microsoft-agents-a365-observability-*` packages aren't released in 3.0. Move to `microsoft-opentelemetry` by following the [Observability migration guide](docs/observability-migration.md).
+- **Migrate Python Semantic Kernel applications to Agent Framework.** There is no stable v3 wheel for `microsoft-agents-a365-tooling-extensions-semantickernel`. Existing releases remain available. Use the [Agent Framework adapter](libraries/microsoft-agents-a365-tooling-extensions-agentframework/README.md) for v3; replacing the package name alone does not migrate a Semantic Kernel application.
+- **Move classic Foundry agents to Projects 2.x.** The [Foundry adapter](libraries/microsoft-agents-a365-tooling-extensions-azureaifoundry/README.md) requires `azure-ai-projects>=2.11.0,<3`. Use `provision_agent` at deployment and `create_response` with a pinned version and the signed-in user's credential each turn. The old `add_tool_servers_to_agent` call raises; classic threads and runs are not migrated. Configure and verify the delegated project connections before switching users over.
+- **Runtime observability helpers are removed.** `get_observability_authentication_scope()`, `PROD_OBSERVABILITY_SCOPE`, and `PROD_OBSERVABILITY_CLUSTER_CATEGORY` are no longer in `microsoft-agents-a365-runtime`. See the [Runtime CHANGELOG](libraries/microsoft-agents-a365-runtime/CHANGELOG.md).
+- **Pass the session when sending Agent Framework chat history.** `send_chat_history_from_store` requires the keyword argument `session=` on `main`. The `3.0.0.dev5` prerelease predates this change. See the [Agent Framework CHANGELOG](libraries/microsoft-agents-a365-tooling-extensions-agentframework/CHANGELOG.md).
+- **Register MCP servers for each turn.** The [OpenAI](libraries/microsoft-agents-a365-tooling-extensions-openai/README.md) and [Google ADK](libraries/microsoft-agents-a365-tooling-extensions-googleadk/README.md) adapters attach the current caller's token to MCP connections. Create a new `McpToolRegistrationService` for each turn, call `add_tool_servers_to_agent`, and close the turn's connections in `finally` with `cleanup_all_servers()` (OpenAI) or `cleanup()` (Google ADK).
+
+Each package's `CHANGELOG.md` lists its changes.
+
 ## Working with this codebase
 
 ### Prerequisites
 
-- Python 3.10 or later
+- Python 3.11 or later
 - pip or uv package manager
 - Git
 
@@ -97,9 +112,12 @@ The best way to consume this SDK is via our PyPI packages found here: [pypi.org]
 - **libraries/microsoft-agents-a365-tooling-extensions-azureaifoundry**: Azure AI Foundry tooling extensions
 - **libraries/microsoft-agents-a365-tooling-extensions-googleadk**: Google ADK tooling extensions
 - **libraries/microsoft-agents-a365-tooling-extensions-openai**: OpenAI tooling extensions
-- **libraries/microsoft-agents-a365-tooling-extensions-semantickernel**: Semantic Kernel tooling extensions
+
 - For sample applications, see the [Microsoft Agent 365 SDK Samples repository](https://github.com/microsoft/Agent365-Samples/tree/main/python)
-- **tests/**: Unit and integration tests
+- **tests/**: Unit, package metadata, and release-artifact tests
+
+Python v3 no longer ships the Semantic Kernel tooling connector. See
+[Migrate to the Agent Framework adapter](docs/semantic-kernel-migration.md).
 
 ## Support
 
