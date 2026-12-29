@@ -57,10 +57,36 @@ def _get_package_version() -> str:
     return os.environ.get("AGENT365_PYTHON_SDK_PACKAGE_VERSION", "0.0.0")
 
 
+def _normalize_name(name: str) -> str:
+    return name.lower().replace("_", "-")
+
+
+def _minor_compatible_specifier(package_version: str) -> str:
+    """Return '>= X.Y.0, < X.(Y+1).0' for the release series of package_version."""
+    from packaging.version import Version
+
+    parsed = Version(package_version)
+    return f">= {parsed.major}.{parsed.minor}.0, < {parsed.major}.{parsed.minor + 1}.0"
+
+
+def _get_minor_compatible_internal_deps(doc: tomlkit.TOMLDocument) -> frozenset[str]:
+    """
+    Read [tool.agent365.build].minor-compatible-internal-dependencies.
+
+    Internal dependencies listed there accept any release in the same X.Y series as
+    the build version instead of the exact build version, so a patch release of one
+    package can ship without republishing the packages it depends on.
+    """
+    names = doc.get("tool", {}).get("agent365", {}).get("build", {})
+    names = names.get("minor-compatible-internal-dependencies", [])
+    return frozenset(_normalize_name(str(name)) for name in names)
+
+
 def _apply_constraints_to_list(
     deps: tomlkit.items.Array,
     root_constraints: dict[str, str],
     package_version: str,
+    minor_compatible_internal_deps: frozenset[str] = frozenset(),
 ) -> bool:
     """
     Apply version constraints to a tomlkit dependency array in-place.
@@ -94,12 +120,16 @@ def _apply_constraints_to_list(
             continue
 
         if name.startswith("microsoft-agents-a365-"):
-            # Pin internal deps to exact build version
-            deps[i] = f"{name} == {package_version}{marker_suffix}"
+            if _normalize_name(name) in minor_compatible_internal_deps:
+                specifier = _minor_compatible_specifier(package_version)
+                deps[i] = f"{name} {specifier}{marker_suffix}"
+            else:
+                # Pin internal deps to exact build version
+                deps[i] = f"{name} == {package_version}{marker_suffix}"
             changed = True
         else:
             # Apply root constraint for external deps
-            normalized = name.lower().replace("_", "-")
+            normalized = _normalize_name(name)
             if normalized in root_constraints:
                 deps[i] = f"{root_constraints[normalized]}{marker_suffix}"
                 changed = True
@@ -119,7 +149,9 @@ def _apply_constraints(pyproject_path: Path) -> str | None:
     Uses tomlkit for safe TOML round-tripping that preserves comments,
     formatting, and handles multiline arrays and alternate quoting styles.
 
-    - Internal deps (microsoft-agents-a365-*) get pinned to == current build version
+    - Internal deps (microsoft-agents-a365-*) get pinned to == current build version,
+      except those listed in [tool.agent365.build].minor-compatible-internal-dependencies,
+      which get >= X.Y.0, < X.(Y+1).0 for the build version's X.Y series
     - External deps get the centralized constraint from root pyproject.toml
     - Both [project].dependencies and [project.optional-dependencies] are processed
 
@@ -134,20 +166,25 @@ def _apply_constraints(pyproject_path: Path) -> str | None:
 
     root_constraints = _parse_root_constraints(pyproject_path)
     package_version = _get_package_version()
+    minor_compatible = _get_minor_compatible_internal_deps(doc)
 
     changed = False
 
     # Process [project].dependencies
     deps = project.get("dependencies")
     if deps is not None:
-        changed |= _apply_constraints_to_list(deps, root_constraints, package_version)
+        changed |= _apply_constraints_to_list(
+            deps, root_constraints, package_version, minor_compatible
+        )
 
     # Process [project.optional-dependencies]
     opt_deps = project.get("optional-dependencies")
     if opt_deps is not None:
         for group_name in opt_deps:
             group = opt_deps[group_name]
-            changed |= _apply_constraints_to_list(group, root_constraints, package_version)
+            changed |= _apply_constraints_to_list(
+                group, root_constraints, package_version, minor_compatible
+            )
 
     if not changed:
         return None
