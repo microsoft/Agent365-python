@@ -2,7 +2,12 @@
 
 All notable changes to this package will be documented in this file.
 
-## [Unreleased]
+## [2.0.1] - Unreleased
+
+### Changed
+
+- The published package now requires `microsoft-agents-a365-tooling >= 2.0.0, < 2.1.0` instead of
+  an exact tooling version, so it installs alongside the other 2.0.0 tooling extensions.
 
 ### Fixed
 
