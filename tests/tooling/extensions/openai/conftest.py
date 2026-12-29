@@ -114,8 +114,8 @@ class MockSession:
     def __init__(self, items: list[MockMessage] | None = None):
         self._items: list[MockMessage] = items or []
 
-    def get_items(self, limit: int | None = None) -> list[MockMessage]:
-        """Get items from the session, optionally limited."""
+    async def get_items(self, limit: int | None = None) -> list[MockMessage]:
+        """Get items from the session, optionally limited (async, like ``agents.memory.Session``)."""
         if limit is not None:
             return self._items[:limit]
         return self._items
