@@ -130,7 +130,9 @@ def _runtime_requirements(
                 continue
             dependency = canonicalize_name(requirement.name)
             if dependency.startswith(PACKAGE_PREFIX):
-                assert str(requirement.specifier) == "==0.0.0"
+                # Exact pin by default; opted-in deps accept the build's X.Y series.
+                assert requirement.specifier.contains("0.0.0"), requirement
+                assert str(requirement.specifier) in {"==0.0.0", "<0.1.0,>=0.0.0"}
                 pending.append(dependency)
             else:
                 yield requirement

@@ -54,6 +54,11 @@ test = [
 [tool.setuptools.packages.find]
 where = ["."]
 
+# Accept any tooling release in the same X.Y series so a patch release of this
+# extension stays installable alongside the other X.Y.0 tooling extensions.
+[tool.agent365.build]
+minor-compatible-internal-dependencies = ["microsoft-agents-a365-tooling"]
+
 [tool.setuptools]
 license-files = ["../../LICENSE"]
 include-package-data = true

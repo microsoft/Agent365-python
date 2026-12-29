@@ -231,6 +231,27 @@ class TestApplyConstraints:
         assert "microsoft-agents-a365-runtime == 1.2.3" in deps
         assert "pydantic >= 2.0.0" in deps
 
+    def test_minor_compatible_internal_deps_get_series_range(self) -> None:
+        """Opted-in internal deps accept the build version's X.Y series; others stay exact."""
+        pkg_toml = self._write_pkg_toml("""\
+            [project]
+            name = "pkg-a"
+            dependencies = [
+                "microsoft-agents-a365-tooling",
+                "microsoft-agents-a365-runtime",
+            ]
+
+            [tool.agent365.build]
+            minor-compatible-internal-dependencies = ["Microsoft_Agents_A365-Tooling"]
+        """)
+
+        self.build_backend._apply_constraints(pkg_toml)
+
+        doc = tomlkit.parse(pkg_toml.read_text(encoding="utf-8"))
+        deps = list(doc["project"]["dependencies"])
+        assert "microsoft-agents-a365-tooling >= 1.2.0, < 1.3.0" in deps
+        assert "microsoft-agents-a365-runtime == 1.2.3" in deps
+
     def test_skips_deps_with_existing_constraints(self) -> None:
         """Deps that already have version constraints are left unchanged."""
         pkg_toml = self._write_pkg_toml("""\
